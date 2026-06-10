@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelayakan Fisik PLTS Terapung — 108 Waduk</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --grad-1:#0e4d63;--grad-2:#15518f;--grad-3:#26307e;--grad-4:#3a2d74;
+  --accent:#ffd66b;--accent-2:#f5c451;--accent-deep:#b8902f;
+  --ink:#f4f7fb;--ink-2:rgba(244,247,251,.82);--ink-3:rgba(244,247,251,.60);--ink-4:rgba(244,247,251,.40);
+  --on-light:#16233f;--on-light-2:#42506e;--on-light-3:#6b7894;
+  --panel:rgba(255,255,255,.07);--panel-2:rgba(255,255,255,.05);
+  --glass-border:rgba(255,255,255,.16);--glass-border-2:rgba(255,255,255,.30);--hairline:rgba(255,255,255,.10);
+  --good:#6ee0a0;--warm:#f0936b;--bad:#ff8d8d;--cyan:#7fc8e8;
+  --r-lg:20px;--r-md:15px;--r-sm:11px;
+  --shadow:0 18px 48px -20px rgba(4,12,30,.65);--shadow-sm:0 8px 22px -12px rgba(4,12,30,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1200px 800px at 8% -10%,rgba(46,170,196,.36),transparent 55%),
+    radial-gradient(1100px 900px at 108% 0%,rgba(120,86,200,.40),transparent 55%),
+    radial-gradient(900px 1100px at 50% 130%,rgba(28,72,150,.48),transparent 60%),
+    linear-gradient(155deg,var(--grad-1) 0%,var(--grad-2) 38%,var(--grad-3) 70%,var(--grad-4) 100%);
+  background-attachment:fixed;color:var(--ink);
+  font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13.5px;line-height:1.5;
+  font-feature-settings:'tnum' 1,'lnum' 1;-webkit-font-smoothing:antialiased;overflow:hidden;
+}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px}
+
+/* ---------- HEADER ---------- */
+header.top{
+  display:flex;align-items:center;gap:24px;padding:14px 22px;
+  border-bottom:1px solid var(--glass-border);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:13px;min-width:230px}
+.brand .dot{width:30px;height:30px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,var(--accent),var(--accent-deep));box-shadow:0 0 20px rgba(255,214,107,.5)}
+.brand .eyebrow{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+.brand h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent),#fff 70%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.gstats{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap}
+.gstat{background:var(--panel);border:1px solid var(--glass-border);border-radius:13px;padding:9px 16px;min-width:96px}
+.gstat .v{font-size:21px;font-weight:700;line-height:1;color:#fff}
+.gstat .v small{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:3px}
+.gstat .k{font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-top:6px}
+
+/* ---------- BODY GRID ---------- */
+.body{display:grid;grid-template-columns:336px 1fr 384px;min-height:0}
+.body.hide-rail .rail{display:none}
+.body.hide-dossier .dossier{display:none}
+@media(min-width:1181px){
+  .body.hide-rail{grid-template-columns:0 1fr 384px}
+  .body.hide-dossier{grid-template-columns:336px 1fr 0}
+  .body.hide-rail.hide-dossier{grid-template-columns:0 1fr 0}
+}
+.edge-toggle{position:absolute;top:50%;transform:translateY(-50%);z-index:650;width:21px;height:56px;
+  background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.6);color:var(--on-light-2);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;
+  box-shadow:var(--shadow-sm);transition:background .15s}
+.edge-toggle:hover{background:#fff;color:var(--on-light)}
+.edge-toggle.left{left:0;border-radius:0 9px 9px 0}
+.edge-toggle.right{right:0;border-radius:9px 0 0 9px}
+.rail,.dossier{overflow-y:auto;min-height:0}
+.rail{border-right:1px solid var(--glass-border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02))}
+.dossier{border-left:1px solid var(--glass-border);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));padding:18px 18px 30px}
+.map-wrap{position:relative;min-width:0}
+#map{height:100%;width:100%;background:#0f2b4d}
+.leaflet-container{font-family:inherit;background:#0f2b4d}
+.leaflet-popup-content-wrapper{background:#fff;color:var(--on-light);border-radius:13px;box-shadow:0 18px 40px -16px rgba(4,12,30,.5)}
+.leaflet-popup-content{margin:10px 14px;font-size:12px}
+.leaflet-popup-content .co{font-family:ui-monospace,monospace;color:var(--on-light-3);font-size:11px}
+
+/* ---------- TABS ---------- */
+.tab-nav{display:flex;gap:6px;padding:14px 14px 0;position:sticky;top:0;z-index:5;
+  background:linear-gradient(180deg,rgba(20,40,60,.85),rgba(20,40,60,.4));backdrop-filter:blur(8px)}
+.tab-nav button{flex:1;border:none;background:rgba(255,255,255,.05);color:var(--ink-3);
+  padding:9px 6px;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;border-radius:999px;transition:all .2s}
+.tab-nav button:hover{color:#fff}
+.tab-nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-light)}
+.panel{display:none;padding:14px}
+.panel.active{display:block;animation:fade .35s both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.label{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 9px;display:flex;align-items:center;gap:7px}
+.label .ix{color:var(--ink-4)}
+.sub-label{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin:16px 0 8px}
+.hint{color:var(--ink-3);font-size:10.5px;line-height:1.5;margin:8px 1px 0}
+.hint b{color:var(--accent)}
+.hint a{color:var(--cyan)}
+
+input[type=text],input[type=number],select,textarea{width:100%;background:rgba(255,255,255,.06);color:#fff;
+  border:1px solid var(--glass-border);border-radius:10px;font-family:inherit;font-size:12.5px;outline:none}
+input[type=text],input[type=number]{padding:10px 12px;font-weight:500}
+select{padding:10px 34px 10px 12px;font-weight:600;cursor:pointer;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--accent) 50%),linear-gradient(135deg,var(--accent) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 17px,calc(100% - 12px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+select option{background:#1a2c4e}
+textarea{padding:10px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;line-height:1.5;resize:vertical;min-height:84px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,214,107,.26)}
+
+.btn{width:100%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:var(--on-light);font-weight:700;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-family:inherit;
+  padding:12px;border-radius:11px;box-shadow:0 10px 24px -12px rgba(255,214,107,.6);transition:transform .12s,filter .2s}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.55;cursor:wait;filter:grayscale(.25)}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid var(--glass-border);color:var(--ink-2);box-shadow:none}
+.btn.ghost:hover{color:#fff;border-color:var(--glass-border-2)}
+.btn.sm{padding:9px;font-size:10.5px;margin-top:8px}
+
+/* waduk search list */
+.w-list{margin-top:10px;border:1px solid var(--hairline);border-radius:12px;overflow:hidden;max-height:340px;overflow-y:auto}
+.w-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;
+  border-top:1px solid var(--hairline);font-size:12px;transition:background .15s}
+.w-item:first-child{border-top:none}
+.w-item:hover{background:rgba(255,255,255,.06)}
+.w-item.sel{background:rgba(255,214,107,.14)}
+.w-item .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.w-item.sel .nm{color:var(--accent);font-weight:700}
+.w-item .mw{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--ink-3);flex:none}
+
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rank{margin-top:11px;border:1px solid var(--hairline);border-radius:11px;overflow:hidden}
+.rank .r{display:grid;grid-template-columns:20px 1fr auto auto;gap:8px;align-items:center;padding:9px 12px;font-size:11.5px;cursor:pointer;border-top:1px solid var(--hairline)}
+.rank .r:first-child{border-top:none}.rank .r:hover{background:rgba(255,255,255,.06)}
+.rank .r.best{background:rgba(110,224,160,.12)}
+.rank .r .n{color:var(--ink-4);font-weight:700}.rank .r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.rank .r .t{color:#fff;font-weight:600}.rank .r .d{color:var(--ink-3);font-size:10.5px}
+.rank .r.best .nm{color:var(--good);font-weight:700}
+
+.status{margin-top:11px;font-size:10.5px;padding:9px 11px;border-radius:9px;line-height:1.5;display:none;font-weight:500}
+.status.show{display:block}
+.status.ok{background:rgba(110,224,160,.14);color:var(--good);border:1px solid rgba(110,224,160,.3)}
+.status.warn{background:rgba(255,214,107,.14);color:var(--accent);border:1px solid rgba(255,214,107,.3)}
+.status.err{background:rgba(255,141,141,.14);color:var(--bad);border:1px solid rgba(255,141,141,.3)}
+
+details summary{cursor:pointer;list-style:none;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700;display:flex;align-items:center;gap:8px;padding:6px 0}
+details summary::-webkit-details-marker{display:none}
+details summary .chev{transition:transform .25s;color:var(--accent)}
+details[open] summary .chev{transform:rotate(90deg)}
+
+/* ---------- DOSSIER ---------- */
+.dossier .d-head{margin-bottom:4px}
+.dossier .eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.dossier h2{font-size:19px;font-weight:700;letter-spacing:-.01em;margin-top:5px;color:#fff;line-height:1.15}
+.dossier .loc{color:var(--ink-2);font-size:12px;margin-top:5px}
+.dossier .loc b{color:var(--cyan)}
+.run-row{display:flex;gap:8px;margin-top:13px}
+.run-row .btn{flex:1}.run-row select{width:118px;flex:none;font-size:11px;padding:10px 30px 10px 11px}
+
+.dcard{background:var(--panel);border:1px solid var(--glass-border);border-radius:14px;padding:14px;margin-top:12px}
+.dcard .ct{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.bigval{font-size:30px;font-weight:700;color:#fff;line-height:1}
+.bigval small{font-size:13px;color:var(--ink-3);font-weight:500;margin-left:4px}
+.gauge{height:9px;border-radius:6px;background:rgba(255,255,255,.10);margin-top:11px;overflow:hidden}
+.gauge .fill{height:100%;border-radius:6px;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.gauge .fill.re{background:linear-gradient(90deg,var(--warm),var(--accent))}
+.gauge .fill.idsd{background:linear-gradient(90deg,var(--cyan),var(--good))}
+.scale{display:flex;justify-content:space-between;font-size:9px;color:var(--ink-4);margin-top:5px;font-weight:600}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--panel-2);border:1px solid var(--hairline);border-radius:12px;padding:12px}
+.tile .v{font-size:19px;font-weight:700;color:#fff;line-height:1.05}
+.tile .v.sm{font-size:13.5px;line-height:1.25}
+.tile .k{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-top:7px}
+.tile.na .v{color:var(--bad)}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.chip{font-size:10.5px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid;display:flex;align-items:center;gap:6px}
+.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.chip.g{background:rgba(110,224,160,.13);color:var(--good);border-color:rgba(110,224,160,.32)}
+.chip.g i{background:var(--good)}
+.chip.y{background:rgba(255,214,107,.14);color:var(--accent);border-color:rgba(255,214,107,.34)}
+.chip.y i{background:var(--accent)}
+.chip.r{background:rgba(255,141,141,.14);color:#ffb1b1;border-color:rgba(255,141,141,.34)}
+.chip.r i{background:var(--bad)}
+.chip.n{background:rgba(255,255,255,.06);color:var(--ink-3);border-color:var(--hairline)}
+.chip.n i{background:var(--ink-4)}
+.dnote{margin-top:12px;font-size:10px;color:var(--ink-3);line-height:1.55}
+.muted{color:var(--ink-4)}
+
+/* map overlays */
+.pin{border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 4px 10px -2px rgba(4,12,30,.5)}
+.pin.w{background:var(--cyan)}.pin.p{background:var(--accent)}
+.badge{position:absolute;top:14px;left:14px;z-index:600;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.6);border-radius:var(--r-sm);padding:8px 12px;font-size:11px;color:var(--on-light-2);font-weight:600;box-shadow:var(--shadow-sm)}
+.badge b{color:var(--on-light)}
+.legend{position:absolute;bottom:14px;left:14px;z-index:600;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.6);border-radius:var(--r-sm);padding:10px 13px;box-shadow:var(--shadow-sm)}
+.legend .lbl{font-size:8.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--on-light-2);font-weight:700;margin-bottom:7px}
+.legend .row{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--on-light-2);font-weight:600;margin-top:4px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+
+@media(max-width:1180px){
+  .body{grid-template-columns:1fr;grid-auto-rows:auto;overflow-y:auto}
+  .map-wrap{height:56vh}.rail,.dossier{max-height:none;border:none;border-bottom:1px solid var(--glass-border)}
+  .gstats{width:100%;margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <div class="eyebrow">Studi Kelayakan Fisik</div>
+        <h1>PLTS Terapung · <em>108 Waduk</em></h1>
+      </div>
+    </div>
+    <div class="gstats">
+      <div class="gstat"><div class="v" id="gs-waduk">—</div><div class="k">Waduk</div></div>
+      <div class="gstat"><div class="v" id="gs-mwp">—</div><div class="k">Total potensi</div></div>
+      <div class="gstat"><div class="v" id="gs-port">—</div><div class="k">Pelabuhan</div></div>
+      <div class="gstat"><div class="v" id="gs-region">—</div><div class="k">Data wilayah</div></div>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- ============ RAIL ============ -->
+    <aside class="rail">
+      <div class="tab-nav">
+        <button id="tab-lokasi" class="active" data-p="panel-lokasi">Lokasi</button>
+        <button id="tab-rute" data-p="panel-rute">Rute</button>
+        <button id="tab-wilayah" data-p="panel-wilayah">Wilayah</button>
+      </div>
+
+      <div class="panel active" id="panel-lokasi">
+        <div class="label"><span class="ix">◎</span> Pilih lokasi waduk</div>
+        <input id="w-search" type="text" placeholder="Cari nama waduk…">
+        <div class="w-list" id="w-list"></div>
+
+        <div class="sub-label">+ Tambah waduk baru</div>
+        <input id="nw-name" type="text" placeholder="Nama waduk" style="margin-bottom:8px">
+        <div class="grid3">
+          <input id="nw-lat" type="number" step="any" placeholder="Lintang">
+          <input id="nw-lng" type="number" step="any" placeholder="Bujur">
+          <input id="nw-cap" type="number" step="any" placeholder="MWp">
+        </div>
+        <button class="btn ghost sm" id="nw-add">+ Tambah ke daftar</button>
+
+        <details style="margin-top:16px">
+          <summary><span class="chev">▸</span> Data mentah & pelabuhan</summary>
+          <div style="margin-top:10px">
+            <div class="label" style="color:var(--cyan)">Waduk — Nama, lat, lng, MWp</div>
+            <textarea id="waduk-in" spellcheck="false"></textarea>
+            <div class="label" style="margin-top:12px">Pelabuhan <span style="color:var(--ink-4)">(112 dari data WPI; ⚓ = kargo besar/sedang)</span></div>
+            <textarea id="port-in" spellcheck="false"></textarea>
+            <button class="btn ghost sm" id="load-ports">⚓ Ganti dgn pelabuhan kargo OSM</button>
+            <button class="btn ghost sm" id="apply">Terapkan data manual</button>
+          </div>
+        </details>
+        <div class="status" id="lok-status"></div>
+      </div>
+
+      <div class="panel" id="panel-rute">
+        <div class="label"><span class="ix">→</span> Rute darat ke pelabuhan</div>
+        <div class="hint" style="margin-top:0">Waduk aktif: <b id="cur-name">—</b>. Rute <b>jalan</b> mengikuti jaringan jalan ke <b>pelabuhan terdekat</b> (OSRM), <b>tanpa memandang status</b> (kargo atau bukan). Klik item di daftar untuk memaksa pelabuhan tertentu.</div>
+        <div style="margin-top:11px"><select id="sel-port"></select></div>
+        <p class="hint">Rute memakai OSRM (jalan kendaraan, jalan besar diutamakan) — butuh koneksi internet biasa, tanpa API key. Bila layanan rute tak terjangkau, otomatis tampil jarak garis lurus sebagai cadangan.</p>
+        <button class="btn" id="go" style="margin-top:11px">Hitung rute</button>
+        <div class="status" id="route-status"></div>
+        <div class="rank" id="rank"></div>
+      </div>
+
+      <div class="panel" id="panel-wilayah">
+        <div class="label"><span class="ix">▦</span> Data wilayah · elektrifikasi & IDSD</div>
+        <p class="hint" style="margin-top:0">Sudah dimuat: <b>Rasio elektrifikasi PLN — 38 provinsi</b> (RT berlistrik PLN, Non-PLN, total, rasio %) sebagai sumber utama; dan <b>IDSD 2025 (BRIN)</b> — 514 kab/kota + 38 provinsi (skala 0–5). Profil mengambil elektrifikasi dari tabel provinsi & IDSD dari kab/kota (fallback provinsi). Baris di bawah (<b>Nama; rasio%; IDSD</b>) bisa kamu tambah/ubah untuk daerah di luar data kami.</p>
+        <textarea id="region-in" spellcheck="false" style="min-height:150px;margin-top:10px"></textarea>
+        <button class="btn ghost sm" id="region-apply">Terapkan data wilayah</button>
+        <p class="hint">Sumber publik:<br>• Elektrifikasi — ESDM & Portal <a href="https://katalog.data.go.id" target="_blank">Satu Data</a> (per kab/kota).<br>• IDSD — <a href="https://indeks-inovasi.brin.go.id" target="_blank">BRIN</a> (per provinsi & kab/kota).</p>
+        <div class="status" id="wil-status"></div>
+      </div>
+    </aside>
+
+    <!-- ============ MAP ============ -->
+    <div class="map-wrap">
+      <button class="edge-toggle left" id="tg-rail" title="Sembunyikan/tampilkan panel kiri">‹</button>
+      <button class="edge-toggle right" id="tg-dossier" title="Sembunyikan/tampilkan panel kanan">›</button>
+      <div class="badge" id="badge">memuat…</div>
+      <div id="map"></div>
+      <div class="legend">
+        <div class="lbl">Legenda</div>
+        <div class="row"><i style="background:#7fc8e8"></i> Waduk</div>
+        <div class="row"><i style="background:#ffd66b"></i> Pelabuhan</div>
+        <div class="row"><i style="background:#f0936b"></i> Rute darat</div>
+        <div class="row"><i style="background:#ff8d8d"></i> Area urban (≥1.500 jiwa/km²)</div>
+      </div>
+    </div>
+
+    <!-- ============ DOSSIER ============ -->
+    <aside class="dossier">
+      <div class="d-head">
+        <div class="eyebrow">Profil Kelayakan Lokasi</div>
+        <h2 id="d-name">Pilih waduk</h2>
+        <div class="loc" id="d-loc">Klik salah satu waduk di tab Lokasi atau pada peta.</div>
+      </div>
+      <div class="run-row">
+        <button class="btn" id="d-run">⚡ Analisis kelayakan penuh</button>
+        <select id="d-radius">
+          <option value="5" selected>Radius 5 km</option>
+          <option value="10">Radius 10 km</option>
+          <option value="15">Radius 15 km</option>
+        </select>
+      </div>
+      <div class="status" id="d-status"></div>
+
+      <div class="dcard">
+        <div class="ct">Potensi terpasang · PLTS terapung</div>
+        <div class="bigval"><span id="d-cap">—</span> <small>MWp</small></div>
+      </div>
+
+      <div class="dcard">
+        <div class="ct">Rasio elektrifikasi <span class="muted" id="d-re-src"></span></div>
+        <div class="bigval"><span id="d-re">—</span><small>%</small></div>
+        <div class="gauge"><div class="fill re" id="d-re-fill"></div></div>
+        <div class="scale"><span>0%</span><span>kebutuhan listrik ← → akses</span><span>100%</span></div>
+        <div class="muted" id="d-re-detail" style="margin-top:9px;font-size:10.5px;line-height:1.5"></div>
+      </div>
+
+      <div class="dcard">
+        <div class="ct">IDSD · daya saing daerah <span class="muted" id="d-idsd-src"></span></div>
+        <div class="bigval"><span id="d-idsd">—</span></div>
+        <div class="gauge"><div class="fill idsd" id="d-idsd-fill"></div></div>
+        <div class="scale"><span>rendah</span><span id="d-idsd-cat">—</span><span>tinggi</span></div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile" id="t-dens"><div class="v" id="d-dens">—</div><div class="k">Kepadatan · jiwa/km²</div></div>
+        <div class="tile" id="t-urban"><div class="v" id="d-urban">—</div><div class="k" id="d-urban-k">Jarak area urban (≥1.500 jiwa/km²)</div></div>
+        <div class="tile" id="t-pop"><div class="v" id="d-pop">—</div><div class="k">Populasi dlm radius</div></div>
+        <div class="tile" id="t-port"><div class="v sm" id="d-port">—</div><div class="k" id="d-port-k">Pelabuhan darat terdekat</div></div>
+      </div>
+
+      <div class="chips" id="d-chips"></div>
+      <div class="dnote" id="d-note"></div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script>
+const SAMPLE_WADUK = `Jatiluhur/Djuanda, -6.55466, 107.33532, 1626
+Karangkates/Sutami, -8.18296, 112.48221, 300
+Kedung Ombo, -7.28628, 110.81155, 920
+Tlogo Ngebel, -7.79699, 111.63248, 28.6
+Selorejo, -7.86557, 112.36496, 80
+Sempor, -7.55532, 109.49034, 49.4
+Bening/Widas, -7.53933, 111.79398, 114
+Wadas Lintang, -7.5788, 109.78446, 256
+Sengguruh, -8.1913, 112.55939, 47.4
+Mamak, -8.70702, 117.58465, 54
+Merancang, 2.23259, 117.67741, 117.4
+Wonorejo, -8.01753, 111.79498, 77
+Batu Bulan, -8.62124, 117.47022, 126.6
+Batu Tegi, -5.22515, 104.76882, 420
+Pandanduri, -8.67157, 116.43422, 65.6
+Jatigede, -6.89477, 108.09459, 824.4
+Raknamo, -10.11703, 123.93871, 29.4
+Leuwikeris, -7.35794, 108.38191, 48.6
+Tigadihaji, -4.62941, 103.87644, 93.6
+Prijetan, -7.22396, 112.21233, 34
+Situ Kamojing, -6.43077, 107.45773, 125.6
+Cipancuh, -6.49864, 107.94678, 70.8
+Pacal, -7.37127, 111.86665, 104
+Penjalin, -7.32935, 109.04785, 24
+Jombor, -7.75657, 110.62655, 33.4
+Kedung Bendo, -7.38316, 111.5449, 70.6
+Gembong, -6.69882, 110.95375, 22
+Cacaban, -7.00823, 109.20642, 152.6
+Darma, -7.01586, 108.40951, 78.4
+Lahor, -8.14347, 112.46634, 52
+Klampis, -7.09888, 113.21931, 48.8
+Way Jepara, -5.20337, 105.66319, 62
+Samboja, -1.04667, 117.04354, 40.4
+Lempake, -0.41045, 117.19494, 27
+Parangjoho, -7.94814, 110.81627, 40
+Batujai, -8.7316, 116.27, 20.2
+Bringe, -8.72287, 116.42261, 34
+Wonogiri/Gadjah Mungkur, -7.91273, 110.9043, 1277.2
+Way Rarem, -4.94644, 104.78404, 83.8
+Gondang, -7.21279, 112.2701, 77.2
+Klego, -7.36114, 110.70076, 137.2
+Tiu Kulit, -8.69615, 117.67781, 22
+Kali Ujung, -8.72404, 116.45875, 32
+Pondok, -7.39845, 111.57235, 76
+Kalola, -3.86016, 120.07839, 260
+Sermo, -7.82274, 110.11587, 31.4
+Manggar, -1.15755, 116.91031, 80.6
+Gapit, -8.79648, 117.92883, 45
+Simo, -7.20176, 111.099, 27
+Salomekko, -4.96108, 120.22915, 20.8
+Bili Bili, -5.25785, 119.61466, 318
+Sumi, -8.64162, 118.9475, 32.6
+Sangiran, -7.40916, 111.61582, 29
+Grokgak, -8.2147, 114.7817, 59
+Tilong, -10.18169, 123.74778, 32.4
+Pela Parado, -8.72434, 118.6035, 20.8
+Keuliling, 5.35603, 95.47369, 52
+Beriwit, 2.14186, 117.66681, 66
+Gegurik, -8.25802, 116.34636, 26.6
+Jati Barang, -7.04161, 110.34608, 22
+Tanju, -8.47364, 118.35537, 57.6
+Sei Gong, 0.73925, 104.21827, 71.2
+Tapin, -2.94854, 115.35339, 85
+Sindang Heula, -6.18444, 106.10682, 26
+Kuningan, -7.06641, 108.70137, 44.4
+Way Sekampung, -5.33466, 104.87725, 165
+Paselloreng, -3.86433, 120.17109, 256.6
+Bendo, -7.93871, 111.59578, 34
+Ladongi, -4.14666, 121.87459, 42.6
+Pidelkso, -8.0309, 111.00021, 46.4
+Gongseng, -7.37145, 111.90299, 57.6
+Karalloe, -5.50771, 119.7993, 49.8
+Bintang Bano, -8.71648, 116.99858, 51.2
+Randugunting, -6.88208, 111.26192, 31
+Semantok, -7.49167, 111.88429, 58.6
+Sadawarna, -6.60416, 107.85283, 136.2
+Beringin Sila, -8.46458, 117.1222, 25.2
+Kuwil Kawangkoan, 1.44158, 124.93903, 27.8
+Margatiga, -5.21025, 105.48612, 462.8
+Lolak, 0.79631, 124.07288, 20.4
+Cipanas, -6.68339, 108.02179, 263.2
+Sepaku Semoi, -0.90055, 116.85382, 67
+Karian, -6.43864, 106.31416, 348
+Keureuto, 4.91811, 97.13822, 179.2
+Rukoh, 5.19486, 95.89583, 143.2
+Tiu Suntuk, -8.80256, 116.93522, 62.4
+Lau Simeme, 3.37128, 98.64853, 49.4
+Temef, -9.72755, 124.42896, 59.6
+Pamukkulu, -5.40845, 119.6119, 92
+Ameroro, -3.91276, 121.99872, 48.8
+Way Apu, -3.42828, 126.92739, 54.8
+Bulango Ulu, 0.65993, 123.09616, 123
+Manikin, -10.2225, 123.72058, 33
+Bener, -7.59954, 110.01984, 62.6
+Jragung, -7.13828, 110.54926, 90.2
+Budong-Budong, -2.01683, 119.45444, 73.8
+Marangkayu, -0.11255, 117.3914, 51.6
+Mbay, -8.69712, 121.28357, 99.8
+Merangin, -2.16933, 102.01894, 137.4
+Cibeet, -6.51187, 107.13843, 184
+Kedung Langgar, -6.97731, 109.80343, 28.4
+Cijurey, -6.54992, 107.0839, 27.8
+Bodri, -7.0937, 110.18896, 33.6
+Riam Kiwa, -3.09044, 115.39388, 130.8
+Pelosika, -3.76613, 121.74584, 54.2
+Jenelata, -5.29082, 119.59895, 244
+Karangnongko, -7.26469, 111.44847, 205.4
+Abusur, -8.07636, 127.18328, 34`;
+const PORT_DATA = [{"name":"Anyer Lor","lat":-6.05,"lng":105.91667,"tier":2},{"name":"Pelabuhan KIK Kendal","lat":-6.91421,"lng":110.28434,"tier":2},{"name":"Banten","lat":-6.01667,"lng":105.96667,"tier":2},{"name":"Cilacap","lat":-7.73333,"lng":109.0,"tier":1},{"name":"Ketapang","lat":-8.1426,"lng":114.40049,"tier":2},{"name":"Gresik","lat":-7.15,"lng":112.65,"tier":2},{"name":"Jakarta","lat":-6.1,"lng":106.88333,"tier":1},{"name":"Merak Mas Terminal","lat":-5.91917,"lng":105.99722,"tier":1},{"name":"Pekalongan","lat":-6.85,"lng":109.7,"tier":2},{"name":"Probolinggo","lat":-7.71667,"lng":113.21667,"tier":2},{"name":"Rembang","lat":-6.7,"lng":111.35,"tier":2},{"name":"Semarang","lat":-6.95,"lng":110.41667,"tier":2},{"name":"Surabaya","lat":-7.2,"lng":112.73333,"tier":1},{"name":"Tanjung Gerem","lat":-5.96667,"lng":105.98333,"tier":2},{"name":"Tanjung Sekong","lat":-5.91667,"lng":106.0,"tier":2},{"name":"Balikpapan","lat":-1.27343,"lng":116.80543,"tier":2},{"name":"Pelabuhan Trisakti","lat":-3.33081,"lng":114.55756,"tier":2},{"name":"Bontang Lng Terminal","lat":0.11472,"lng":117.49252,"tier":2},{"name":"Kariangau","lat":-1.20089,"lng":116.81752,"tier":2},{"name":"Kota Baru","lat":-3.23333,"lng":116.21667,"tier":2},{"name":"Panglima Utar Kumai","lat":-2.73964,"lng":111.7285,"tier":2},{"name":"Lingkas","lat":3.2921,"lng":117.58308,"tier":2},{"name":"North Pulau Laut Coal Terminal","lat":-3.2,"lng":116.28333,"tier":2},{"name":"Pontianak","lat":-0.01969,"lng":109.33756,"tier":2},{"name":"Samarinda","lat":-0.51667,"lng":117.11667,"tier":2},{"name":"Sampit","lat":-2.53942,"lng":112.96408,"tier":2},{"name":"Stagen","lat":-3.3,"lng":116.15,"tier":2},{"name":"Tanjung Arang  (Bunyu)","lat":3.46233,"lng":117.83717,"tier":2},{"name":"Tanjungredeb","lat":2.15728,"lng":117.49474,"tier":2},{"name":"Ambon","lat":-3.69472,"lng":128.17516,"tier":2},{"name":"Bula","lat":-3.06342,"lng":130.4516,"tier":2},{"name":"Teluk Bora","lat":-3.16991,"lng":126.22411,"tier":2},{"name":"Namlea","lat":-3.26921,"lng":127.08333,"tier":2},{"name":"Patani","lat":0.30312,"lng":128.65412,"tier":2},{"name":"Ternate","lat":0.78007,"lng":127.38837,"tier":2},{"name":"Wahai","lat":-2.79453,"lng":129.51503,"tier":2},{"name":"Namrole","lat":-3.84946,"lng":126.7343,"tier":2},{"name":"Babang","lat":-0.62114,"lng":127.60148,"tier":2},{"name":"Bastiong","lat":0.76386,"lng":127.37565,"tier":2},{"name":"Carik Bayan","lat":-8.22235,"lng":116.42691,"tier":2},{"name":"Benoa","lat":-8.74243,"lng":115.21254,"tier":2},{"name":"Celukan Bawang","lat":-8.18868,"lng":114.83163,"tier":2},{"name":"Ende","lat":-8.84536,"lng":121.64181,"tier":2},{"name":"Kupang","lat":-10.21946,"lng":123.51945,"tier":2},{"name":"Gili Mas","lat":-8.7415,"lng":116.06131,"tier":2},{"name":"Larantuka","lat":-8.34325,"lng":122.9889,"tier":2},{"name":"Maumere","lat":-8.61461,"lng":122.21981,"tier":2},{"name":"Tanjung Benete","lat":-8.89467,"lng":116.74954,"tier":2},{"name":"Waingapu","lat":-9.63754,"lng":120.25079,"tier":2},{"name":"Gilimanuk","lat":-8.16167,"lng":114.43622,"tier":2},{"name":"Padang Bai","lat":-8.5334,"lng":115.50886,"tier":2},{"name":"Lembar","lat":-8.73,"lng":116.07709,"tier":2},{"name":"Kayangan","lat":-8.48681,"lng":116.6744,"tier":2},{"name":"Mining","lat":-8.89772,"lng":116.74499,"tier":2},{"name":"Poto Tano","lat":-8.52155,"lng":116.83282,"tier":2},{"name":"Bima","lat":-8.44795,"lng":118.71264,"tier":2},{"name":"Sape","lat":-8.57279,"lng":119.02146,"tier":2},{"name":"Labuan Bajo","lat":-8.49364,"lng":119.87536,"tier":2},{"name":"Rote","lat":-10.72252,"lng":123.04335,"tier":2},{"name":"Wini","lat":-9.17762,"lng":124.4927,"tier":2},{"name":"Baubau","lat":-5.45376,"lng":122.61034,"tier":2},{"name":"Bitung","lat":1.43849,"lng":125.19156,"tier":2},{"name":"Pontoloan","lat":-0.71123,"lng":119.85604,"tier":2},{"name":"Gorontalo","lat":0.49715,"lng":123.06994,"tier":2},{"name":"Kendari","lat":-3.97152,"lng":122.57891,"tier":2},{"name":"Kolonodale","lat":-1.98333,"lng":121.33333,"tier":2},{"name":"Luwuk","lat":-0.95,"lng":122.8,"tier":2},{"name":"Manado","lat":1.49818,"lng":124.84008,"tier":2},{"name":"Mangkasa Oil Terminal","lat":-2.73333,"lng":121.06667,"tier":2},{"name":"Poso","lat":-1.36667,"lng":120.75,"tier":2},{"name":"Raha Roadstead","lat":-4.8395,"lng":122.73399,"tier":2},{"name":"Ujung Pandang","lat":-5.12219,"lng":119.40748,"tier":1},{"name":"Pare pare","lat":-4.01258,"lng":119.62022,"tier":2},{"name":"Bajoe","lat":-4.54665,"lng":120.40487,"tier":2},{"name":"Bira","lat":-5.60589,"lng":120.46575,"tier":2},{"name":"Mamuju","lat":-2.67458,"lng":118.86777,"tier":2},{"name":"Kolaka","lat":-4.05815,"lng":121.58483,"tier":2},{"name":"Kota Agung","lat":-5.50034,"lng":104.61939,"tier":2},{"name":"Belawan","lat":3.78333,"lng":98.68333,"tier":1},{"name":"Belida Marine Terminal","lat":4.13333,"lng":105.13333,"tier":2},{"name":"Bengkalis","lat":1.46667,"lng":102.1,"tier":2},{"name":"Bengkulu","lat":-3.78333,"lng":102.25,"tier":2},{"name":"Blanglancang","lat":5.23333,"lng":97.1,"tier":2},{"name":"Blinyu","lat":-1.63333,"lng":105.78333,"tier":2},{"name":"Dabo","lat":-0.5,"lng":104.56667,"tier":2},{"name":"Dumai","lat":1.68333,"lng":101.45,"tier":1},{"name":"Bakauwuni","lat":-5.86933,"lng":105.75379,"tier":2},{"name":"Kijang","lat":0.85,"lng":104.6,"tier":2},{"name":"Kuala Tanjung","lat":3.36667,"lng":99.48333,"tier":2},{"name":"Lalang Marine Terminal","lat":1.18333,"lng":102.21667,"tier":2},{"name":"Lhokseumawe","lat":5.25,"lng":97.11667,"tier":2},{"name":"Muntok","lat":-2.06667,"lng":105.16667,"tier":2},{"name":"Palembang","lat":-2.98333,"lng":104.76667,"tier":1},{"name":"Pangkalansusu","lat":4.11667,"lng":98.21667,"tier":2},{"name":"Pangkalpinang","lat":-2.11667,"lng":106.13333,"tier":2},{"name":"Panjang","lat":-5.46667,"lng":105.31667,"tier":2},{"name":"Pulau Baai","lat":-3.91667,"lng":102.28333,"tier":2},{"name":"Pulau Sambu","lat":1.16667,"lng":103.9,"tier":2},{"name":"Ramba","lat":-2.61667,"lng":104.13333,"tier":2},{"name":"Sabang","lat":5.88333,"lng":95.31667,"tier":2},{"name":"Sekupang","lat":1.13333,"lng":103.91667,"tier":2},{"name":"Sibolga","lat":1.73333,"lng":98.76667,"tier":2},{"name":"Sungaigerong","lat":-2.98333,"lng":104.83333,"tier":2},{"name":"Sungaipakning","lat":1.35,"lng":102.16667,"tier":2},{"name":"Tanjung Balai Karimun","lat":0.98333,"lng":103.43333,"tier":2},{"name":"Tanjungpandan","lat":-2.75,"lng":107.63333,"tier":2},{"name":"Tanjungpinang","lat":0.91667,"lng":104.45,"tier":2},{"name":"Tanjunguban","lat":1.06667,"lng":104.21667,"tier":2},{"name":"Tarempah","lat":3.21667,"lng":106.21667,"tier":2},{"name":"Teluk Bayur","lat":-1.0,"lng":100.36667,"tier":2},{"name":"Toboali","lat":-3.01667,"lng":106.45,"tier":2},{"name":"Uleelheue","lat":5.56667,"lng":95.28333,"tier":2}];
+const SAMPLE_PORT = PORT_DATA.map(p=>`${p.name}, ${p.lat}, ${p.lng}`).join("\n");
+const SAMPLE_REGION = `# Nama; rasio_elektrifikasi(%); IDSD  (IDSD 2025 BRIN, skala 0-5; RE 2023 ESDM utk sebagian provinsi)
+ACEH; 99,99; 3.614
+SUMATERA UTARA; 99,99; 3.82
+SUMATERA BARAT; 99,99; 3.778
+RIAU; 99,99; 3.399
+JAMBI; 99,99; 3.458
+SUMATERA SELATAN; 99,99; 3.529
+BENGKULU; 99,99; 3.602
+LAMPUNG; 99,99; 3.503
+KEPULAUAN BANGKA BELITUNG; 99,99; 3.384
+KEPULAUAN RIAU; 99,99; 3.502
+DKI JAKARTA; 100,00; 4.161
+JAWA BARAT; 99,99; 3.928
+JAWA TENGAH; 99,99; 3.871
+DI YOGYAKARTA; ; 3.998
+JAWA TIMUR; 99,67; 3.905
+BANTEN; 99,99; 3.949
+BALI; 100,00; 4.029
+NUSA TENGGARA BARAT; 99,99; 3.53
+NUSA TENGGARA TIMUR; 96,35; 3.498
+KALIMANTAN BARAT; 99,85; 3.485
+KALIMANTAN TENGAH; 98,05; 3.593
+KALIMANTAN SELATAN; 99,99; 3.65
+KALIMANTAN TIMUR; 99,99; 3.627
+KALIMANTAN UTARA; 99,99; 3.289
+SULAWESI UTARA; 99,99; 3.617
+SULAWESI TENGAH; 99,99; 3.406
+SULAWESI SELATAN; 99,99; 3.71
+SULAWESI TENGGARA; 99,78; 3.44
+GORONTALO; 99,99; 3.576
+SULAWESI BARAT; 99,99; 3.276
+MALUKU; 99,08; 3.448
+MALUKU UTARA; 99,99; 3.182
+PAPUA BARAT; 99,99; 2.84
+PAPUA BARAT DAYA; 99,99; 3.089
+PAPUA; 99,81; 3.193
+PAPUA SELATAN; 99,98; 3.012
+PAPUA TENGAH; 94,49; 2.513
+PAPUA PEGUNUNGAN; 94,02; 2.436
+KAB. SIMEULUE; ; 3.122
+KAB. ACEH SINGKIL; ; 3.374
+KAB. ACEH SELATAN; ; 3.422
+KAB. ACEH TENGGARA; ; 3.356
+KAB. ACEH TIMUR; ; 3.172
+KAB. ACEH TENGAH; ; 3.461
+KAB. ACEH BARAT; ; 3.402
+KAB. ACEH BESAR; ; 3.805
+KAB. PIDIE; ; 3.48
+KAB. BIREUEN; ; 3.687
+KAB. ACEH UTARA; ; 3.423
+KAB. ACEH BARAT DAYA; ; 3.57
+KAB. GAYO LUES; ; 3.13
+KAB. ACEH TAMIANG; ; 3.29
+KAB. NAGAN RAYA; ; 3.256
+KAB. ACEH JAYA; ; 3.316
+KAB. BENER MERIAH; ; 3.253
+KAB. PIDIE JAYA; ; 3.287
+KOTA BANDA ACEH; ; 4.051
+KOTA SABANG; ; 3.703
+KOTA LANGSA; ; 3.813
+KOTA LHOKSEUMAWE; ; 3.903
+KOTA SUBULUSSALAM; ; 3.404
+KAB. NIAS; ; 3.233
+KAB. MANDAILING NATAL; ; 3.211
+KAB. TAPANULI SELATAN; ; 3.314
+KAB. TAPANULI TENGAH; ; 3.337
+KAB. TAPANULI UTARA; ; 3.652
+KAB. TOBA; ; 3.568
+KAB. LABUHANBATU; ; 3.469
+KAB. ASAHAN; ; 3.632
+KAB. SIMALUNGUN; ; 3.558
+KAB. DAIRI; ; 3.545
+KAB. KARO; ; 3.713
+KAB. DELI SERDANG; ; 3.838
+KAB. LANGKAT; ; 3.324
+KAB. NIAS SELATAN; ; 3.089
+KAB. HUMBANG HASUNDUTAN; ; 3.407
+KAB. PAKPAK BHARAT; ; 3.191
+KAB. SAMOSIR; ; 3.405
+KAB. SERDANG BEDAGAI; ; 3.513
+KAB. BATU BARA; ; 3.436
+KAB. PADANG LAWAS UTARA; ; 3.178
+KAB. PADANG LAWAS; ; 3.211
+KAB. LABUHANBATU SELATAN; ; 3.023
+KAB. LABUHANBATU UTARA; ; 3.212
+KAB. NIAS UTARA; ; 2.978
+KAB. NIAS BARAT; ; 2.923
+KOTA SIBOLGA; ; 3.647
+KOTA TANJUNG BALAI; ; 3.495
+KOTA PEMATANGSIANTAR; ; 4.031
+KOTA TEBING TINGGI; ; 3.788
+KOTA MEDAN; ; 4.325
+KOTA BINJAI; ; 3.833
+KOTA PADANG SIDEMPUAN; ; 3.941
+KOTA GUNUNGSITOLI; ; 3.574
+KAB. KEPULAUAN MENTAWAI; ; 2.812
+KAB. PESISIR SELATAN; ; 3.552
+KAB. SOLOK; ; 3.519
+KAB. SIJUNJUNG; ; 3.341
+KAB. TANAH DATAR; ; 3.815
+KAB. PADANG PARIAMAN; ; 3.573
+KAB. AGAM; ; 3.704
+KAB. LIMA PULUH KOTA; ; 3.456
+KAB. PASAMAN; ; 3.491
+KAB. SOLOK SELATAN; ; 3.551
+KAB. DHARMASRAYA; ; 3.773
+KAB. PASAMAN BARAT; ; 3.459
+KOTA PADANG; ; 4.252
+KOTA SOLOK; ; 4.021
+KOTA SAWAHLUNTO; ; 3.74
+KOTA PADANG PANJANG; ; 3.933
+KOTA BUKITTINGGI; ; 4.112
+KOTA PAYAKUMBUH; ; 3.924
+KOTA PARIAMAN; ; 3.798
+KAB. KUANTAN SINGINGI; ; 3.333
+KAB. INDRAGIRI HULU; ; 3.474
+KAB. INDRAGIRI HILIR; ; 3.61
+KAB. PELALAWAN; ; 3.436
+KAB. SIAK; ; 3.367
+KAB. KAMPAR; ; 3.463
+KAB. ROKAN HULU; ; 3.54
+KAB. BENGKALIS; ; 3.495
+KAB. ROKAN HILIR; ; 3.32
+KAB. KEPULAUAN MERANTI; ; 3.309
+KOTA PEKANBARU; ; 4.243
+KOTA DUMAI; ; 3.816
+KAB. KERINCI; ; 3.726
+KAB. MERANGIN; ; 3.389
+KAB. SAROLANGUN; ; 3.316
+KAB. BATANGHARI; ; 3.396
+KAB. MUARO JAMBI; ; 3.553
+KAB. TANJUNG JABUNG TIMUR; ; 3.416
+KAB. TANJUNG JABUNG BARAT; ; 3.259
+KAB. TEBO; ; 3.253
+KAB. BUNGO; ; 3.622
+KOTA JAMBI; 99,99; 4.062
+KOTA SUNGAI PENUH; ; 3.796
+KAB. OGAN KOMERING ULU; ; 3.801
+KAB. OGAN KOMERING ILIR; ; 3.446
+KAB. MUARA ENIM; ; 3.247
+KAB. LAHAT; ; 3.583
+KAB. MUSI RAWAS; ; 3.304
+KAB. MUSI BANYUASIN; ; 3.417
+KAB. BANYUASIN; ; 3.418
+KAB. OGAN KOMERING ULU SELATAN; ; 3.326
+KAB. OGAN KOMERING ULU TIMUR; ; 3.639
+KAB. OGAN ILIR; ; 3.874
+KAB. EMPAT LAWANG; ; 3.45
+KAB. PENUKAL ABAB LEMATANG ILIR; ; 3.312
+KAB. MUSI RAWAS UTARA; ; 3.117
+KOTA PALEMBANG; ; 4.231
+KOTA PRABUMULIH; ; 3.868
+KOTA PAGAR ALAM; ; 3.631
+KOTA LUBUK LINGGAU; ; 3.883
+KAB. BENGKULU SELATAN; ; 3.667
+KAB. REJANG LEBONG; ; 3.586
+KAB. BENGKULU UTARA; ; 3.43
+KAB. KAUR; ; 3.372
+KAB. SELUMA; ; 3.358
+KAB. MUKO MUKO; ; 3.3
+KAB. LEBONG; ; 3.416
+KAB. KEPAHIANG; ; 3.398
+KAB. BENGKULU TENGAH; ; 3.306
+KOTA BENGKULU; 99,99; 4.072
+KAB. LAMPUNG BARAT; ; 3.448
+KAB. TANGGAMUS; ; 3.403
+KAB. LAMPUNG SELATAN; ; 3.712
+KAB. LAMPUNG TIMUR; ; 3.529
+KAB. LAMPUNG TENGAH; ; 3.448
+KAB. LAMPUNG UTARA; ; 3.636
+KAB. WAY KANAN; ; 3.446
+KAB. TULANG BAWANG; ; 3.384
+KAB. PESAWARAN; ; 3.566
+KAB. PRINGSEWU; ; 3.86
+KAB. MESUJI; ; 3.281
+KAB. TULANG BAWANG BARAT; ; 3.384
+KAB. PESISIR BARAT; ; 3.126
+KOTA BANDAR LAMPUNG; ; 4.143
+KOTA METRO; ; 4.19
+KAB. BANGKA; ; 3.749
+KAB. BELITUNG; ; 3.588
+KAB. BANGKA BARAT; ; 3.433
+KAB. BANGKA TENGAH; ; 3.573
+KAB. BANGKA SELATAN; ; 3.407
+KAB. BELITUNG TIMUR; ; 3.347
+KOTA PANGKAL PINANG; ; 3.974
+KAB. KARIMUN; ; 3.865
+KAB. BINTAN; ; 3.74
+KAB. NATUNA; ; 3.226
+KAB. LINGGA; ; 3.602
+KAB. KEPULAUAN ANAMBAS; ; 2.993
+KOTA BATAM; ; 4.043
+KOTA TANJUNG PINANG; ; 4.167
+KAB. ADM. KEP. SERIBU; ; nan
+KOTA ADM. JAKARTA SELATAN; ; nan
+KOTA ADM. JAKARTA TIMUR; ; nan
+KOTA ADM. JAKARTA PUSAT; ; nan
+KOTA ADM. JAKARTA BARAT; ; nan
+KOTA ADM. JAKARTA UTARA; ; nan
+KAB. BOGOR; ; 3.912
+KAB. SUKABUMI; ; 3.572
+KAB. CIANJUR; ; 3.795
+KAB. BANDUNG; ; 3.928
+KAB. GARUT; ; 3.854
+KAB. TASIKMALAYA; ; 3.516
+KAB. CIAMIS; ; 3.86
+KAB. KUNINGAN; ; 3.885
+KAB. CIREBON; ; 3.868
+KAB. MAJALENGKA; ; 3.747
+KAB. SUMEDANG; ; 4.037
+KAB. INDRAMAYU; ; 3.382
+KAB. SUBANG; ; 3.837
+KAB. PURWAKARTA; ; 3.704
+KAB. KARAWANG; ; 3.619
+KAB. BEKASI; ; 3.745
+KAB. BANDUNG BARAT; ; 3.706
+KAB. PANGANDARAN; ; 3.715
+KOTA BOGOR; ; 4.137
+KOTA SUKABUMI; ; 3.94
+KOTA BANDUNG; ; 4.345
+KOTA CIREBON; ; 4.081
+KOTA BEKASI; ; 4.094
+KOTA DEPOK; ; 4.149
+KOTA CIMAHI; ; 3.934
+KOTA TASIKMALAYA; ; 4.054
+KOTA BANJAR; ; 3.945
+KAB. CILACAP; ; 3.565
+KAB. BANYUMAS; ; 3.95
+KAB. PURBALINGGA; ; 3.58
+KAB. BANJARNEGARA; ; 3.529
+KAB. KEBUMEN; ; 3.789
+KAB. PURWOREJO; ; 3.809
+KAB. WONOSOBO; ; 3.642
+KAB. MAGELANG; ; 3.688
+KAB. BOYOLALI; ; 3.76
+KAB. KLATEN; ; 3.862
+KAB. SUKOHARJO; ; 4.136
+KAB. WONOGIRI; ; 3.806
+KAB. KARANGANYAR; ; 3.846
+KAB. SRAGEN; ; 3.691
+KAB. GROBOGAN; ; 3.812
+KAB. BLORA; ; 3.703
+KAB. REMBANG; ; 3.675
+KAB. PATI; ; 3.672
+KAB. KUDUS; ; 3.715
+KAB. JEPARA; ; 3.847
+KAB. DEMAK; ; 3.745
+KAB. SEMARANG; ; 4.027
+KAB. TEMANGGUNG; ; 3.667
+KAB. KENDAL; ; 3.669
+KAB. BATANG; ; 3.61
+KAB. PEKALONGAN; ; 3.691
+KAB. PEMALANG; ; 3.632
+KAB. TEGAL; ; 3.682
+KAB. BREBES; ; 3.557
+KOTA MAGELANG; ; 4.295
+KOTA SURAKARTA; ; 4.432
+KOTA SALATIGA; ; 4.079
+KOTA SEMARANG; ; 4.366
+KOTA PEKALONGAN; ; 3.952
+KOTA TEGAL; ; 4.144
+KAB. KULON PROGO; ; 3.727
+KAB. BANTUL; ; 4.072
+KAB. GUNUNGKIDUL; ; 3.646
+KAB. SLEMAN; ; 4.141
+KOTA YOGYAKARTA; 99,99; 4.417
+KAB. PACITAN; ; 3.636
+KAB. PONOROGO; ; 3.949
+KAB. TRENGGALEK; ; 3.535
+KAB. TULUNGAGUNG; ; 3.734
+KAB. BLITAR; ; 3.684
+KAB. KEDIRI; ; 3.896
+KAB. MALANG; ; 3.75
+KAB. LUMAJANG; ; 3.457
+KAB. JEMBER; ; 3.751
+KAB. BANYUWANGI; ; 3.743
+KAB. BONDOWOSO; ; 3.428
+KAB. SITUBONDO; ; 3.564
+KAB. PROBOLINGGO; ; 3.493
+KAB. PASURUAN; ; 3.426
+KAB. SIDOARJO; ; 3.925
+KAB. MOJOKERTO; ; 3.62
+KAB. JOMBANG; ; 3.892
+KAB. NGANJUK; ; 3.708
+KAB. MADIUN; ; 3.856
+KAB. MAGETAN; ; 3.749
+KAB. NGAWI; ; 3.808
+KAB. BOJONEGORO; ; 3.563
+KAB. TUBAN; ; 3.449
+KAB. LAMONGAN; ; 3.805
+KAB. GRESIK; ; 3.764
+KAB. BANGKALAN; ; 3.516
+KAB. SAMPANG; ; 3.331
+KAB. PAMEKASAN; ; 3.632
+KAB. SUMENEP; ; 3.411
+KOTA KEDIRI; ; 3.743
+KOTA BLITAR; ; 4.124
+KOTA MALANG; ; 4.188
+KOTA PROBOLINGGO; ; 3.739
+KOTA PASURUAN; ; 3.909
+KOTA MOJOKERTO; ; 3.948
+KOTA MADIUN; ; 4.172
+KOTA SURABAYA; ; 4.24
+KOTA BATU; ; 3.921
+KAB. PANDEGLANG; ; 3.239
+KAB. LEBAK; ; 3.408
+KAB. TANGERANG; ; 3.992
+KAB. SERANG; ; 3.656
+KOTA TANGERANG; ; 4.125
+KOTA CILEGON; ; 3.664
+KOTA SERANG; ; 4.06
+KOTA TANGERANG SELATAN; ; 4.294
+KAB. JEMBRANA; ; 3.723
+KAB. TABANAN; ; 3.823
+KAB. BADUNG; ; 4.213
+KAB. GIANYAR; ; 3.946
+KAB. KLUNGKUNG; ; 3.655
+KAB. BANGLI; ; 3.618
+KAB. KARANGASEM; ; 3.692
+KAB. BULELENG; ; 3.841
+KOTA DENPASAR; ; 4.231
+KAB. LOMBOK BARAT; ; 3.88
+KAB. LOMBOK TENGAH; ; 3.714
+KAB. LOMBOK TIMUR; ; 3.775
+KAB. SUMBAWA; ; 3.652
+KAB. DOMPU; ; 3.474
+KAB. BIMA; ; 3.481
+KAB. SUMBAWA BARAT; ; 3.304
+KAB. LOMBOK UTARA; ; 3.551
+KOTA MATARAM; ; 4.256
+KOTA BIMA; ; 3.913
+KAB. SUMBA BARAT; ; 3.332
+KAB. SUMBA TIMUR; ; 3.372
+KAB. KUPANG; ; 3.318
+KAB. TIMOR TENGAH SELATAN; ; 3.131
+KAB. TIMOR TENGAH UTARA; ; 3.441
+KAB. BELU; ; 3.515
+KAB. ALOR; ; 3.478
+KAB. LEMBATA; ; 3.27
+KAB. FLORES TIMUR; ; 3.386
+KAB. SIKKA; ; 3.534
+KAB. ENDE; ; 3.493
+KAB. NGADA; ; 3.362
+KAB. MANGGARAI; ; 3.694
+KAB. ROTE NDAO; ; 3.342
+KAB. MANGGARAI BARAT; ; 3.521
+KAB. SUMBA TENGAH; ; 2.952
+KAB. SUMBA BARAT DAYA; ; 3.113
+KAB. NAGEKEO; ; 3.169
+KAB. MANGGARAI TIMUR; ; 3.145
+KAB. SABU RAIJUA; ; 2.934
+KAB. MALAKA; ; 3.226
+KOTA KUPANG; ; 4.024
+KAB. SAMBAS; ; 3.646
+KAB. BENGKAYANG; ; 3.545
+KAB. LANDAK; ; 3.372
+KAB. MEMPAWAH; ; 3.673
+KAB. SANGGAU; ; 3.391
+KAB. KETAPANG; ; 3.403
+KAB. SINTANG; ; 3.587
+KAB. KAPUAS HULU; ; 3.177
+KAB. SEKADAU; ; 3.263
+KAB. MELAWI; ; 3.465
+KAB. KAYONG UTARA; ; 3.367
+KAB. KUBU RAYA; ; 3.574
+KOTA PONTIANAK; ; 4.154
+KOTA SINGKAWANG; ; 3.972
+KAB. KOTAWARINGIN BARAT; ; 3.676
+KAB. KOTAWARINGIN TIMUR; ; 3.683
+KAB. KAPUAS; ; 3.469
+KAB. BARITO SELATAN; ; 3.552
+KAB. BARITO UTARA; ; 3.53
+KAB. SUKAMARA; ; 3.428
+KAB. LAMANDAU; ; 3.305
+KAB. SERUYAN; ; 3.372
+KAB. KATINGAN; ; 3.493
+KAB. PULANG PISAU; ; 3.361
+KAB. GUNUNG MAS; ; 3.296
+KAB. BARITO TIMUR; ; 3.425
+KAB. MURUNG RAYA; ; 3.198
+KOTA PALANGKARAYA; ; 4.186
+KAB. TANAH LAUT; ; 3.605
+KAB. KOTABARU; ; 3.357
+KAB. BANJAR; ; 3.771
+KAB. BARITO KUALA; ; 3.656
+KAB. TAPIN; ; 3.648
+KAB. HULU SUNGAI SELATAN; ; 3.517
+KAB. HULU SUNGAI TENGAH; ; 3.743
+KAB. HULU SUNGAI UTARA; ; 3.667
+KAB. TABALONG; ; 3.421
+KAB. TANAH BUMBU; ; 3.542
+KAB. BALANGAN; ; 3.303
+KOTA BANJARMASIN; ; 4.346
+KOTA BANJARBARU; ; 4.061
+KAB. PASER; ; 3.483
+KAB. KUTAI BARAT; ; 3.455
+KAB. KUTAI KARTANEGARA; ; 3.576
+KAB. KUTAI TIMUR; ; 3.379
+KAB. BERAU; ; 3.595
+KAB. PENAJAM PASER UTARA; ; 3.503
+KAB. MAHAKAM ULU; ; 2.939
+KOTA BALIKPAPAN; ; 4.121
+KOTA SAMARINDA; ; 4.317
+KOTA BONTANG; ; 3.568
+KAB. MALINAU; ; 3.147
+KAB. BULUNGAN; ; 3.65
+KAB. TANA TIDUNG; ; 3.116
+KAB. NUNUKAN; ; 3.316
+KOTA TARAKAN; ; 3.875
+KAB. BOLAANG MONGONDOW; ; 3.26
+KAB. MINAHASA; ; 3.706
+KAB. KEPULAUAN SANGIHE; ; 3.382
+KAB. KEPULAUAN TALAUD; ; 3.185
+KAB. MINAHASA SELATAN; ; 3.454
+KAB. MINAHASA UTARA; ; 3.518
+KAB. BOLAANG MONGONDOW UTARA; ; 3.115
+KAB. KEP. SIAU TAGULANDANG BIARO; ; 3.259
+KAB. MINAHASA TENGGARA; ; 3.211
+KAB. BOLAANG MONGONDOW SELATAN; ; 2.992
+KAB. BOLAANG MONGONDOW TIMUR; ; 3.111
+KOTA MANADO; ; 4.233
+KOTA BITUNG; ; 3.474
+KOTA TOMOHON; ; 3.712
+KOTA KOTAMOBAGU; ; 3.741
+KAB. BANGGAI KEPULAUAN; ; 3.412
+KAB. BANGGAI; ; 3.589
+KAB. MOROWALI; ; 3.149
+KAB. POSO; ; 3.668
+KAB. DONGGALA; ; 3.494
+KAB. TOLI TOLI; ; 3.724
+KAB. BUOL; ; 3.433
+KAB. PARIGI MOUTONG; ; 3.471
+KAB. TOJO UNA UNA; ; 3.26
+KAB. SIGI; ; 3.398
+KAB. BANGGAI LAUT; ; 3.186
+KAB. MOROWALI UTARA; ; 3.007
+KOTA PALU; ; 4.195
+KAB. KEPULAUAN SELAYAR; ; 3.377
+KAB. BULUKUMBA; ; 3.55
+KAB. BANTAENG; ; 3.466
+KAB. JENEPONTO; ; 3.509
+KAB. TAKALAR; ; 3.493
+KAB. GOWA; ; 3.707
+KAB. SINJAI; ; 3.58
+KAB. MAROS; ; 3.688
+KAB. PANGKAJENE DAN KEPULAUAN; ; 3.405
+KAB. BARRU; ; 3.472
+KAB. BONE; ; 3.423
+KAB. SOPPENG; ; 3.409
+KAB. WAJO; ; 3.435
+KAB. SIDENRENG RAPPANG; ; 3.52
+KAB. PINRANG; ; 3.498
+KAB. ENREKANG; ; 3.381
+KAB. LUWU; ; 3.356
+KAB. TANA TORAJA; ; 3.627
+KAB. LUWU UTARA; ; 3.188
+KAB. LUWU TIMUR; ; 3.128
+KAB. TORAJA UTARA; ; 3.491
+KOTA MAKASSAR; ; 4.17
+KOTA PAREPARE; ; 4.104
+KOTA PALOPO; ; 3.789
+KAB. BUTON; ; 3.544
+KAB. MUNA; ; 3.647
+KAB. KONAWE; ; 3.361
+KAB. KOLAKA; ; 3.444
+KAB. KONAWE SELATAN; ; 3.548
+KAB. BOMBANA; ; 3.522
+KAB. WAKATOBI; ; 3.43
+KAB. KOLAKA UTARA; ; 3.287
+KAB. BUTON UTARA; ; 3.354
+KAB. KONAWE UTARA; ; 3.278
+KAB. KOLAKA TIMUR; ; 3.319
+KAB. KONAWE KEPULAUAN; ; nan
+KAB. MUNA BARAT; ; 3.21
+KAB. BUTON TENGAH; ; 3.396
+KAB. BUTON SELATAN; ; 3.312
+KOTA KENDARI; ; 4.159
+KOTA BAU BAU; ; 3.997
+KAB. BOALEMO; ; 3.225
+KAB. GORONTALO; 99,99; 3.626
+KAB. POHUWATO; ; 3.361
+KAB. BONE BOLANGO; ; 3.469
+KAB. GORONTALO UTARA; ; 3.402
+KOTA GORONTALO; 99,99; 4.238
+KAB. MAJENE; ; 3.689
+KAB. POLEWALI MANDAR; ; 3.684
+KAB. MAMASA; ; 3.407
+KAB. MAMUJU; ; 3.746
+KAB. PASANGKAYU; ; 3.206
+KAB. MAMUJU TENGAH; ; 3.23
+KAB. KEPULAUAN TANIMBAR; ; 3.033
+KAB. MALUKU TENGGARA; ; 3.389
+KAB. MALUKU TENGAH; ; 3.424
+KAB. BURU; ; 3.424
+KAB. KEPULAUAN ARU; ; 2.788
+KAB. SERAM BAGIAN BARAT; ; 3.115
+KAB. SERAM BAGIAN TIMUR; ; 2.988
+KAB. MALUKU BARAT DAYA; ; nan
+KAB. BURU SELATAN; ; nan
+KOTA AMBON; ; 3.986
+KOTA TUAL; ; 3.325
+KAB. HALMAHERA BARAT; ; 3.144
+KAB. HALMAHERA TENGAH; ; 3.131
+KAB. KEPULAUAN SULA; ; 3.137
+KAB. HALMAHERA SELATAN; ; 3.036
+KAB. HALMAHERA UTARA; ; 3.492
+KAB. HALMAHERA TIMUR; ; 3.11
+KAB. PULAU MOROTAI; ; 3.139
+KAB. PULAU TALIABU; ; 2.998
+KOTA TERNATE; ; 3.896
+KOTA TIDORE KEPULAUAN; ; 3.542
+KAB. FAK FAK; ; 3.381
+KAB. KAIMANA; ; 3.131
+KAB. TELUK WONDAMA; ; 3.067
+KAB. TELUK BINTUNI; ; 2.666
+KAB. MANOKWARI; ; 3.636
+KAB. MANOKWARI SELATAN; ; 3.231
+KAB. PEGUNUNGAN ARFAK; ; 3.082
+KAB. RAJA AMPAT; ; 2.883
+KAB. SORONG; ; 3.203
+KAB. SORONG SELATAN; ; nan
+KAB. MAYBRAT; ; nan
+KAB. TAMBRAUW; ; 2.941
+KOTA SORONG; ; 3.786
+KAB. JAYAPURA; ; 3.313
+KAB. KEPULAUAN YAPEN; ; nan
+KAB. BIAK NUMFOR; ; nan
+KAB. SARMI; ; 2.951
+KAB. KEEROM; ; 3.048
+KAB. WAROPEN; ; nan
+KAB. SUPIORI; ; nan
+KAB. MAMBERAMO RAYA; ; nan
+KOTA JAYAPURA; ; 3.846
+KAB. MERAUKE; ; 3.521
+KAB. BOVEN DIGOEL; ; nan
+KAB. MAPPI; ; nan
+KAB. ASMAT; ; nan
+KAB. MIMIKA; ; 3.148
+KAB. DOGIYAI; ; nan
+KAB. DEIYAI; ; nan
+KAB. NABIRE; ; 3.298
+KAB. PANIAI; ; 2.67
+KAB. INTAN JAYA; ; nan
+KAB. PUNCAK; ; nan
+KAB. PUNCAK JAYA; ; 2.487
+KAB. NDUGA; ; nan
+KAB. JAYAWIJAYA; ; 3.052
+KAB. LANNY JAYA; ; nan
+KAB. TOLIKARA; ; nan
+KAB. MAMBERAMO TENGAH; ; nan
+KAB. YALIMO; ; nan
+KAB. YAHUKIMO; ; nan
+KAB. PEGUNUNGAN BINTANG; ; nan`;
+const ELEC_DATA = {"aceh":{"pln":1534855,"nonpln":130,"total":1535109,"rasio":99.99},"sumatera utara":{"pln":4332947,"nonpln":7812,"total":4341061,"rasio":99.99},"sumatera barat":{"pln":1493000,"nonpln":16743,"total":1509900,"rasio":99.99},"riau":{"pln":2032898,"nonpln":102648,"total":2135698,"rasio":99.99},"kepulauan riau":{"pln":627564,"nonpln":3132,"total":630759,"rasio":99.99},"jambi":{"pln":1097570,"nonpln":47628,"total":1145304,"rasio":99.99},"bengkulu":{"pln":643716,"nonpln":6041,"total":649823,"rasio":99.99},"kepulauan bangka belitung":{"pln":517173,"nonpln":0,"total":517222,"rasio":99.99},"bangka belitung":{"pln":517173,"nonpln":0,"total":517222,"rasio":99.99},"sumatera selatan":{"pln":2480300,"nonpln":47722,"total":2528237,"rasio":99.99},"lampung":{"pln":2519068,"nonpln":5012,"total":2524321,"rasio":99.99},"banten":{"pln":4645918,"nonpln":934,"total":4647296,"rasio":99.99},"jawa barat":{"pln":16775066,"nonpln":717,"total":16777333,"rasio":99.99},"dki jakarta":{"pln":3507091,"nonpln":0,"total":3507091,"rasio":100.0},"jakarta":{"pln":3507091,"nonpln":0,"total":3507091,"rasio":100.0},"daerah khusus ibu jakarta":{"pln":3507091,"nonpln":0,"total":3507091,"rasio":100.0},"jawa tengah":{"pln":11167006,"nonpln":95,"total":11168130,"rasio":99.99},"yogyakarta":{"pln":1409280,"nonpln":4498,"total":1413898,"rasio":99.99},"di yogyakarta":{"pln":1409280,"nonpln":4498,"total":1413898,"rasio":99.99},"jawa timur":{"pln":12743923,"nonpln":15065,"total":12800730,"rasio":99.67},"bali":{"pln":1468786,"nonpln":0,"total":1468786,"rasio":100.0},"nusa tenggara barat":{"pln":1914658,"nonpln":4308,"total":1919137,"rasio":99.99},"nusa tenggara timur":{"pln":1209067,"nonpln":99794,"total":1358394,"rasio":96.35},"kalimantan barat":{"pln":1483201,"nonpln":87358,"total":1572863,"rasio":99.85},"kalimantan tengah":{"pln":769537,"nonpln":28212,"total":813597,"rasio":98.05},"kalimantan selatan":{"pln":1388876,"nonpln":10644,"total":1399724,"rasio":99.99},"kalimantan timur":{"pln":1231645,"nonpln":60782,"total":1292554,"rasio":99.99},"kalimantan utara":{"pln":200468,"nonpln":3982,"total":204468,"rasio":99.99},"sulawesi utara":{"pln":787516,"nonpln":4741,"total":792322,"rasio":99.99},"gorontalo":{"pln":343640,"nonpln":1522,"total":345195,"rasio":99.99},"sulawesi tengah":{"pln":932289,"nonpln":9893,"total":942261,"rasio":99.99},"sulawesi tenggara":{"pln":775795,"nonpln":54775,"total":832390,"rasio":99.78},"sulawesi barat":{"pln":352308,"nonpln":36247,"total":388590,"rasio":99.99},"sulawesi selatan":{"pln":2687988,"nonpln":81932,"total":2770172,"rasio":99.99},"maluku":{"pln":443634,"nonpln":7208,"total":455034,"rasio":99.08},"maluku utara":{"pln":342344,"nonpln":42640,"total":385017,"rasio":99.99},"papua barat":{"pln":138188,"nonpln":15933,"total":154135,"rasio":99.99},"papua barat daya":{"pln":134652,"nonpln":17099,"total":151765,"rasio":99.99},"papua":{"pln":268426,"nonpln":28736,"total":297726,"rasio":99.81},"papua tengah":{"pln":130621,"nonpln":108923,"total":253519,"rasio":94.49},"papua selatan":{"pln":96445,"nonpln":28488,"total":126089,"rasio":99.98},"papua pegunungan":{"pln":37167,"nonpln":187910,"total":239380,"rasio":94.02}};
+
+const OSRM="https://router.project-osrm.org", OVERPASS="https://overpass-api.de/api/interpreter";
+let map,waduks=[],ports=[],markerLayer,routeLayer,analysisLayer,regionData={},cur=0,curW=null,portTierMap={};
+const $=id=>document.getElementById(id);
+
+/* ---------- utils ---------- */
+function parseList(text){
+  return text.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(line=>{
+    const p=line.split(",").map(s=>s.trim());if(p.length<3)return null;
+    let cap=null;if(p.length>=4){const c=parseFloat(p[p.length-1].replace(",","."));if(!isNaN(c)){cap=c;p.pop();}}
+    const lng=parseFloat(p.pop()),lat=parseFloat(p.pop());const name=p.join(", ");
+    if(isNaN(lat)||isNaN(lng))return null;return {name,lat,lng,cap};
+  }).filter(Boolean);
+}
+const fmtDist=m=>(m/1000).toFixed(1).replace(".",",")+" km";
+const fmtTime=s=>{const h=Math.floor(s/3600),mi=Math.round((s%3600)/60);return h>0?`${h}j ${mi}m`:`${mi} mnt`;};
+const fmtPop=n=>n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" jt":n>=1e3?Math.round(n/1e3)+" rb":Math.round(n).toLocaleString("id-ID");
+function haversine(a,b){const R=6371000,t=Math.PI/180,dLat=(b.lat-a.lat)*t,dLng=(b.lng-a.lng)*t;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function stat(id,t,m){const el=$(id);el.className="status show "+t;el.innerHTML=m;}
+function classifyDens(d){if(d>=1500)return["Pusat urban","urban"];if(d>=300)return["Klaster urban / peri-urban","cluster"];if(d>=50)return["Semi-rural","semirural"];return["Rural","rural"];}
+function normRegion(s){return(s||"").toLowerCase().replace(/kabupaten administrasi|kota administrasi|kabupaten|kota|kab\.|prov\.|provinsi|daerah istimewa|d\.i\./g," ").replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim();}
+
+/* ---------- map ---------- */
+function initMap(){
+  map=L.map("map",{zoomControl:true}).setView([-2.5,118],5);
+  const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {maxZoom:19,attribution:"Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics"});
+  const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    {maxZoom:19,opacity:.9});
+  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"});
+  sat.addTo(map);labels.addTo(map);
+  L.control.layers({"🛰️ Citra Satelit":sat,"🗺️ Peta OSM":osm},{"Label tempat":labels},{position:"topright",collapsed:true}).addTo(map);
+  markerLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);analysisLayer=L.layerGroup().addTo(map);
+}
+const pinIcon=k=>L.divIcon({className:"",iconSize:[22,22],iconAnchor:[11,22],popupAnchor:[0,-20],html:`<div class="pin ${k}" style="width:20px;height:20px"></div>`});
+function renderMarkers(){
+  markerLayer.clearLayers();const all=[];
+  waduks.forEach((w,i)=>{const m=L.marker([w.lat,w.lng],{icon:pinIcon("w")})
+    .bindPopup(`<b>${w.name}</b>${w.cap!=null?` · ${w.cap} MWp`:""}<br><span class="co">${w.lat}, ${w.lng}</span>`);
+    m.on("click",()=>selectWaduk(i));m.addTo(markerLayer);all.push([w.lat,w.lng]);});
+  ports.forEach(p=>{L.marker([p.lat,p.lng],{icon:pinIcon("p")})
+    .bindPopup(`<b>${p.name}</b><br><span class="co">${p.lat}, ${p.lng}</span>`).addTo(markerLayer);all.push([p.lat,p.lng]);});
+  if(all.length)map.fitBounds(all,{padding:[50,50]});
+  $("badge").innerHTML=`<b>${waduks.length}</b> waduk · <b>${ports.length}</b> pelabuhan`;
+}
+
+/* ---------- data ---------- */
+function totals(){
+  const mw=waduks.reduce((s,w)=>s+(w.cap||0),0);
+  $("gs-waduk").textContent=waduks.length;
+  $("gs-mwp").innerHTML=mw>=1000?(mw/1000).toFixed(1).replace(".",",")+'<small>GWp</small>':Math.round(mw).toLocaleString("id-ID")+'<small>MWp</small>';
+  $("gs-port").textContent=ports.length;
+  $("gs-region").textContent=Object.keys(regionData).length||"0";
+}
+function applyData(){
+  const w=parseList($("waduk-in").value),p=parseList($("port-in").value);
+  if(!w.length){stat("lok-status","err","Data waduk kosong / format salah.");return;}
+  waduks=w;ports=p;ports.forEach(x=>x.tier=portTierMap[normRegion(x.name)]??1);renderMarkers();fillPort();renderList($("w-search").value);totals();
+  if(cur>=waduks.length)cur=0;selectWaduk(cur,true);
+  stat("lok-status","ok",`Data dimuat: ${w.length} waduk, ${p.length} pelabuhan.`);
+}
+function fillPort(){
+  $("sel-port").innerHTML=`<option value="auto">⚡ Auto: pelabuhan darat terdekat</option>`+ports.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("");
+}
+function renderList(q){
+  q=(q||"").toLowerCase().trim();
+  const rows=waduks.map((w,i)=>({w,i})).filter(o=>!q||o.w.name.toLowerCase().includes(q));
+  $("w-list").innerHTML=rows.map(o=>`<div class="w-item ${o.i===cur?'sel':''}" data-i="${o.i}">
+    <span class="nm">${o.w.name}</span><span class="mw">${o.w.cap!=null?o.w.cap+" MWp":"—"}</span></div>`).join("")
+    ||`<div class="w-item" style="cursor:default"><span class="nm muted">Tidak ada yang cocok</span></div>`;
+  $("w-list").querySelectorAll(".w-item[data-i]").forEach(el=>el.onclick=()=>selectWaduk(+el.dataset.i));
+}
+function selectWaduk(i,quiet){
+  cur=i;curW=waduks[i];
+  $("w-list").querySelectorAll(".w-item").forEach(el=>el.classList.toggle("sel",+el.dataset.i===i));
+  $("cur-name").textContent=curW.name;
+  $("d-name").textContent=curW.name;
+  $("d-cap").textContent=curW.cap!=null?curW.cap:"n/a";
+  $("d-loc").innerHTML=`<span class="muted">${curW.lat.toFixed(4)}, ${curW.lng.toFixed(4)} — tekan “Analisis kelayakan penuh”.</span>`;
+  resetDossier();
+  if(!quiet)map.flyTo([curW.lat,curW.lng],9,{duration:.6});
+}
+function resetDossier(){
+  ["d-re","d-idsd","d-dens","d-urban","d-pop","d-port"].forEach(id=>$(id).textContent="—");
+  $("d-re-fill").style.width="0";$("d-idsd-fill").style.width="0";
+  $("d-re-src").textContent="";$("d-idsd-src").textContent="";$("d-idsd-cat").textContent="—";$("d-re-detail").textContent="";
+  $("t-dens").classList.remove("na");$("t-urban").classList.remove("na");$("t-port").classList.remove("na");
+  $("d-chips").innerHTML="";$("d-note").innerHTML="";
+}
+function addWaduk(){
+  const name=($("nw-name").value||"").trim(),lat=parseFloat($("nw-lat").value),lng=parseFloat($("nw-lng").value);
+  const cr=$("nw-cap").value,cap=cr!==""?parseFloat(cr):null;
+  if(!name||isNaN(lat)||isNaN(lng)){stat("lok-status","err","Tambah waduk: nama, lintang, bujur wajib.");return;}
+  $("waduk-in").value=($("waduk-in").value.trim()+`\n${name}, ${lat}, ${lng}${cap!=null&&!isNaN(cap)?", "+cap:""}`).trim();
+  applyData();
+  const idx=waduks.findIndex(x=>x.name===name&&x.lat===lat&&x.lng===lng);if(idx>=0)selectWaduk(idx);
+  $("nw-name").value=$("nw-lat").value=$("nw-lng").value=$("nw-cap").value="";
+  stat("lok-status","ok",`Waduk “${name}” ditambahkan.`);
+}
+function applyRegion(){
+  regionData={};let n=0;
+  $("region-in").value.split(/\n+/).forEach(line=>{line=line.trim();if(!line||line[0]==="#")return;
+    const p=line.split(";").map(s=>s.trim());if(p.length<2)return;
+    const re=parseFloat((p[1]||"").replace(",",".")),idsd=(p[2]!=null&&p[2]!=="")?parseFloat(p[2].replace(",",".")):null;
+    regionData[normRegion(p[0])]={re:isNaN(re)?null:re,idsd:(idsd!=null&&!isNaN(idsd))?idsd:null,raw:p[0]};n++;});
+  totals();stat("wil-status","ok",`Data wilayah dimuat: ${n} entri.`);
+}
+
+/* ---------- routing (darat saja) ---------- */
+function engineName(){return "OSRM (rute jalan)";}
+async function osrmRoute(a,b){
+  const r=await fetch(`${OSRM}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);
+  if(!r.ok)throw new Error("route "+r.status);const j=await r.json();
+  if(j.code!=="Ok"||!j.routes.length){const e=new Error("no route");e.noRoute=true;throw e;}
+  const rt=j.routes[0];return{dist:rt.distance,dur:rt.duration,geom:rt.geometry.coordinates};
+}
+async function osrmTable(src,dests){
+  const c=[src,...dests].map(x=>`${x.lng},${x.lat}`).join(";");
+  const r=await fetch(`${OSRM}/table/v1/driving/${c}?sources=0&annotations=duration,distance`);
+  if(!r.ok)throw new Error("table "+r.status);const j=await r.json();if(j.code!=="Ok")throw new Error("table fail");
+  return dests.map((_,i)=>({dur:j.durations[0][i+1],dist:j.distances?j.distances[0][i+1]:null}));
+}
+async function routeAB(a,b){return osrmRoute(a,b);}
+async function matrixAB(s,d){return osrmTable(s,d);}
+async function verifyLand(w,p){try{return await routeAB(w,p);}catch(e){if(e.noRoute)return null;throw e;}}
+async function overpass(q){const r=await fetch(OVERPASS,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)});if(!r.ok)throw new Error("overpass "+r.status);return r.json();}
+
+async function fetchNearbyPorts(w,m){
+  const q=`[out:json][timeout:60];(
+nwr["industrial"="port"](around:${m},${w.lat},${w.lng});
+nwr["harbour"="yes"](around:${m},${w.lat},${w.lng});
+nwr["landuse"="harbour"]["name"](around:${m},${w.lat},${w.lng});
+nwr["seamark:type"="harbour"](around:${m},${w.lat},${w.lng});
+nwr["amenity"="ferry_terminal"]["name"](around:${m},${w.lat},${w.lng});
+);out center tags;`;
+  const seen=new Set(),res=[];
+  ((await overpass(q)).elements||[]).forEach(e=>{const t=e.tags||{};
+    const cat=((t["seamark:harbour:category"]||"")+" "+(t["harbour:category"]||"")).toLowerCase();
+    if(/marina|yacht|fishing|leisure|naval/.test(cat)||t.leisure==="marina"||t.harbour==="marina")return;
+    const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);if(lat==null||lng==null)return;
+    const name=t.name||t["seamark:name"]||"Pelabuhan kecil";const k=name+lat.toFixed(2)+lng.toFixed(2);
+    if(seen.has(k))return;seen.add(k);res.push({name,lat,lng,tier:2});});
+  return res;
+}
+async function fetchCargoPorts(){
+  let s=-11,n=6,wm=95,em=141;
+  if(waduks.length){const la=waduks.map(w=>w.lat),lo=waduks.map(w=>w.lng);s=Math.min(...la)-1.5;n=Math.max(...la)+1.5;wm=Math.min(...lo)-1.5;em=Math.max(...lo)+1.5;}
+  const bb=`${s},${wm},${n},${em}`;
+  const q=`[out:json][timeout:90];(
+nwr["industrial"="port"](${bb});
+nwr["seamark:harbour:category"~"cargo|container|bulk|industrial|terminal",i](${bb});
+nwr["harbour"="yes"]["harbour:category"~"cargo|container|industrial|terminal",i](${bb});
+nwr["landuse"="harbour"]["name"](${bb});
+);out center tags;`;
+  const seen=new Set(),res=[];
+  ((await overpass(q)).elements||[]).forEach(e=>{const t=e.tags||{};
+    const cat=((t["seamark:harbour:category"]||"")+" "+(t["harbour:category"]||"")).toLowerCase();
+    if(/passenger|ferry|marina|yacht|fishing|leisure|naval/.test(cat)||t.amenity==="ferry_terminal"||t.harbour==="ferry"||t.leisure==="marina")return;
+    const lat=e.lat??(e.center&&e.center.lat),lng=e.lon??(e.center&&e.center.lon);if(lat==null||lng==null)return;
+    const name=t.name||t["seamark:name"]||"Pelabuhan (tanpa nama)";const k=name+lat.toFixed(2)+lng.toFixed(2);
+    if(seen.has(k))return;seen.add(k);res.push({name,lat,lng,tier:1});});
+  return res;
+}
+async function loadPorts(){
+  const btn=$("load-ports");btn.disabled=true;const o=btn.textContent;btn.textContent="Memuat…";
+  try{const f=await fetchCargoPorts();
+    if(!f.length){stat("lok-status","warn","Tak ada pelabuhan kargo OSM di area waduk. Data manual dipertahankan.");}
+    else{ports=f;$("port-in").value=f.map(p=>`${p.name}, ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`).join("\n");
+      renderMarkers();fillPort();totals();stat("lok-status","ok",`Dimuat ${f.length} pelabuhan kargo dari OSM (penumpang/marina/perikanan dikecualikan).`);}
+  }catch(e){stat("lok-status","err","Gagal memuat pelabuhan OSM: "+e.message+". Buka di browser biasa.");}
+  finally{btn.disabled=false;btn.textContent=o;}
+}
+function drawRoute(geom){routeLayer.clearLayers();const ll=geom.map(c=>[c[1],c[0]]);
+  L.polyline(ll,{color:"#f0936b",weight:6,opacity:.95,lineCap:"round"}).addTo(routeLayer);
+  L.polyline(ll,{color:"#fff",weight:1.5,opacity:.45}).addTo(routeLayer);map.fitBounds(ll,{padding:[60,60]});}
+
+function drawStraight(w,p){routeLayer.clearLayers();const ll=[[w.lat,w.lng],[p.lat,p.lng]];
+  L.polyline(ll,{color:"#f0936b",weight:3,opacity:.85,dashArray:"2 9",lineCap:"round"}).addTo(routeLayer);
+  map.fitBounds(ll,{padding:[60,60]});}
+
+// OFFLINE: pelabuhan terdekat dari data eksisting (jarak garis lurus), kargo (⚓) diutamakan
+function offlineBest(w){
+  if(!ports.length)return null;
+  const cand=ports.map(p=>({p,dist:haversine(w,p),tier:p.tier||1})).sort((a,b)=>a.dist-b.dist);
+  const pick=cand[0];   // pelabuhan TERDEKAT saja — tanpa peduli status (kargo/bukan)
+  const rp=cand.map(c=>c.p);
+  $("rank").innerHTML=cand.slice(0,12).map((c,k)=>`<div class="r ${c.p===pick.p?'best':''}" data-i="${k}">
+    <span class="n">${c.tier===1?'⚓':k+1}</span><span class="nm">${c.p.name}</span><span class="t">${fmtDist(c.dist)}</span><span class="d">lurus</span></div>`).join("");
+  $("rank").querySelectorAll(".r").forEach(el=>el.onclick=()=>drawPort(rp[+el.dataset.i]));
+  drawStraight(w,pick.p);
+  return {name:pick.p.name,dist:pick.dist,tier:pick.tier,straight:true};
+}
+// rute jalan ke pelabuhan terdekat; kargo (⚓) diutamakan; null bila benar2 tak ada rute
+async function routeBestOnline(w){
+  if(!ports.length)return null;
+  const pool=ports.map(p=>({p,d:haversine(w,p),tier:p.tier||1})).sort((a,b)=>a.d-b.d);
+  // pelabuhan TERDEKAT saja — tanpa peduli status (kargo/bukan); urut murni berdasarkan jarak
+  const tryOrder=pool.slice(0,12);
+  let best=null;
+  for(const o of tryOrder){
+    try{const rt=await osrmRoute(w,o.p);best={name:o.p.name,port:o.p,tier:o.tier,dist:rt.dist,dur:rt.dur,geom:rt.geom};break;}
+    catch(e){if(e.noRoute)continue;throw e;}   // error jaringan → lempar (→ cadangan garis lurus)
+  }
+  const rp=pool.map(o=>o.p);
+  $("rank").innerHTML=pool.slice(0,12).map((o,k)=>{const sel=best&&o.p===best.port;
+    return `<div class="r ${sel?'best':''}" data-i="${k}"><span class="n">${o.tier===1?'⚓':k+1}</span><span class="nm">${o.p.name}</span><span class="t">${sel?fmtTime(best.dur):fmtDist(o.d)}</span><span class="d">${sel?fmtDist(best.dist):'~ lurus'}</span></div>`;}).join("");
+  $("rank").querySelectorAll(".r").forEach(el=>el.onclick=()=>drawPort(rp[+el.dataset.i]));
+  if(best){drawRoute(best.geom);return best;}
+  return null;
+}
+async function bestPort(w){
+  try{return await routeBestOnline(w);}        // rute jalan; null = layanan OK tapi tak ada yg terhubung darat (NA)
+  catch(e){return offlineBest(w);}              // layanan rute tak terjangkau → cadangan garis lurus
+}
+async function drawPort(p){if(!curW)return;
+  try{const rt=await verifyLand(curW,p);
+    if(rt){drawRoute(rt.geom);setPortTile({name:p.name,dist:rt.dist,dur:rt.dur,tier:p.tier||1});}
+    else setPortTile(null);}                    // terhubung? tidak → NA
+  catch(e){const d=haversine(curW,p);drawStraight(curW,p);setPortTile({name:p.name,dist:d,tier:p.tier||1,straight:true});}}
+function setPortTile(best){
+  if(!best){$("t-port").classList.add("na");$("d-port").textContent="NA";$("d-port-k").textContent="Tak ada pelabuhan (NA)";return;}
+  $("t-port").classList.remove("na");$("d-port").innerHTML=`${best.name}`;
+  const tag=best.tier===2?"kecil":"kargo";
+  $("d-port-k").textContent=best.straight?`${fmtDist(best.dist)} (garis lurus) · ${tag}`:`${fmtTime(best.dur)} · ${fmtDist(best.dist)} · ${tag}`;
+}
+// tombol Rute
+async function compute(){
+  if(!waduks.length){stat("route-status","err","Belum ada data waduk.");return;}
+  const w=waduks[cur],psel=$("sel-port").value;curW=w;
+  const btn=$("go");btn.disabled=true;const o=btn.textContent;btn.textContent="Menghitung…";routeLayer.clearLayers();
+  try{
+    if(psel!=="auto"){const p=ports[+psel];
+      try{const rt=await verifyLand(w,p);
+        if(rt){drawRoute(rt.geom);setPortTile({name:p.name,dist:rt.dist,dur:rt.dur,tier:p.tier||1});stat("route-status","ok",`Rute jalan OK · ${engineName()} · ${p.name}.`);}
+        else{setPortTile(null);stat("route-status","warn",`NA — ${p.name} tak terhubung jalan darat (beda pulau).`);}
+      }catch(e){const d=haversine(w,p);drawStraight(w,p);setPortTile({name:p.name,dist:d,tier:p.tier||1,straight:true});stat("route-status","warn",`Layanan rute tak terjangkau — garis lurus ke ${p.name}: ${fmtDist(d)}.`);}
+      return;}
+    let best;try{best=await routeBestOnline(w);}catch(e){best=offlineBest(w);}
+    setPortTile(best);
+    if(best&&best.straight)stat("route-status","warn",`Layanan rute tak terjangkau — pakai jarak garis lurus · ${best.tier===2?"kecil":"kargo"}: ${best.name}.`);
+    else if(best)stat("route-status","ok",`Rute jalan OK · ${engineName()} · ${best.tier===2?"komersil/kecil":"kargo"}: ${best.name}.`);
+    else stat("route-status","warn","NA — tak ada pelabuhan yang terhubung jalan darat.");
+  }finally{btn.disabled=false;btn.textContent=o;}
+}
+
+/* ---------- analisis kawasan ---------- */
+function waysToPolygons(els){const polys=[];(els||[]).forEach(el=>{if(el.type==="way"&&el.geometry&&el.geometry.length>3){
+  const ring=el.geometry.map(p=>[p.lon,p.lat]),a=ring[0],z=ring[ring.length-1];if(a[0]!==z[0]||a[1]!==z[1])ring.push(a);
+  try{polys.push(turf.polygon([ring]));}catch(e){}}});return polys;}
+async function fetchReservoir(w){
+  const q=`[out:json][timeout:25];(way["natural"="water"](around:6000,${w.lat},${w.lng});way["water"="reservoir"](around:6000,${w.lat},${w.lng});way["landuse"="reservoir"](around:6000,${w.lat},${w.lng}););out geom;`;
+  const polys=waysToPolygons((await overpass(q)).elements);if(!polys.length)return null;
+  const pt=turf.point([w.lng,w.lat]);const ins=polys.find(p=>{try{return turf.booleanPointInPolygon(pt,p);}catch(e){return false;}});
+  if(ins)return ins;polys.sort((a,b)=>turf.distance(pt,turf.centroid(a))-turf.distance(pt,turf.centroid(b)));return polys[0];
+}
+async function fetchSettlements(w,m){
+  const q=`[out:json][timeout:25];node["place"~"city|town|village|hamlet|suburb"](around:${m},${w.lat},${w.lng});out body;`;
+  return((await overpass(q)).elements||[]).filter(e=>e.lat&&e.lon).map(e=>({name:(e.tags&&e.tags.name)||"(tanpa nama)",place:e.tags&&e.tags.place,
+    pop:(e.tags&&e.tags.population)?parseInt(String(e.tags.population).replace(/\D/g,"")):null,lon:e.lon,lat:e.lat}));
+}
+const polyLine=poly=>{const l=turf.polygonToLine(poly);return l.type==="FeatureCollection"?l.features[0]:l;};
+async function worldpopPop(poly){
+  const geom=poly.geometry.type==="MultiPolygon"?turf.polygon(poly.geometry.coordinates.slice().sort((a,b)=>turf.area(turf.polygon(b))-turf.area(turf.polygon(a)))[0]).geometry:poly.geometry;
+  const fc={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:geom}]};
+  const j=await(await fetch(`https://api.worldpop.org/v1/services/stats?dataset=wpgppop&year=2020&geojson=${encodeURIComponent(JSON.stringify(fc))}`)).json();
+  const id=j.taskid||j.task_id;if(!id)throw new Error("no task");
+  for(let i=0;i<22;i++){await new Promise(r=>setTimeout(r,1500));const tj=await(await fetch(`https://api.worldpop.org/v1/tasks/${id}`)).json();
+    if(tj.status==="finished"){if(tj.error||tj.error_message)throw new Error("wp fail");return tj.data&&tj.data.total_population;}}
+  throw new Error("wp timeout");
+}
+// kepadatan (jiwa/km²) pada sel ~1 km² di sekitar satu titik
+async function worldpopDensity(lat,lng){
+  const cell=turf.buffer(turf.point([lng,lat]),0.564,{units:"kilometers"}); // ≈1 km²
+  const areaKm2=turf.area(cell)/1e6;const pop=await worldpopPop(cell);
+  return (pop!=null&&areaKm2>0)?pop/areaKm2:null;
+}
+// jalankan analisis kawasan; update tile kepadatan/urban/pop; return ringkasan
+async function areaAnalysis(w,radiusKm){
+  analysisLayer.clearLayers();let usedBuffer=false;
+  let reservoir=null;try{reservoir=await fetchReservoir(w);}catch(e){}
+  if(!reservoir){usedBuffer=true;reservoir=turf.buffer(turf.point([w.lng,w.lat]),0.4,{units:"kilometers"});}
+  L.geoJSON(reservoir,{style:{color:"#7fc8e8",weight:2,fillColor:"#7fc8e8",fillOpacity:.22}}).addTo(analysisLayer);
+  const outer=turf.buffer(reservoir,radiusKm,{units:"kilometers"});
+  let donut=outer;try{donut=turf.difference(outer,reservoir)||outer;}catch(e){}
+  L.geoJSON(outer,{style:{color:"#ffd66b",weight:2,dashArray:"6 6",fill:false}}).addTo(analysisLayer);
+  const ringAreaKm2=turf.area(donut)/1e6;
+  const searchM=Math.max(radiusKm*1000,70000);
+  let settles=[];try{settles=await fetchSettlements(w,searchM);}catch(e){}
+  const line=polyLine(reservoir);
+  const distTo=s=>{const pt=turf.point([s.lon,s.lat]);try{if(turf.booleanPointInPolygon(pt,reservoir))return 0;}catch(e){}
+    try{return turf.pointToLineDistance(pt,line,{units:"kilometers"});}catch(e){return turf.distance(pt,turf.centroid(reservoir),{units:"kilometers"});}};
+  // kepadatan kawasan (ring) dulu — dasar menilai apakah waduk SUDAH berada di area urban
+  let pop=null,live=true;try{pop=await worldpopPop(turf.simplify(outer,{tolerance:0.004,highQuality:false,mutate:false}));}catch(e){live=false;}
+  const dens=(pop!=null&&ringAreaKm2>0)?pop/ringAreaKm2:null;
+  // AREA URBAN = kepadatan ≥1.500 jiwa/km²
+  let nearU=null,nearUKm=Infinity,nearUDens=null,wpOk=(pop!=null),urbApprox=false;
+  // 1) jika kepadatan kawasan waduk ≥1.500 → waduk berada DI area urban, jarak 0
+  if(dens!=null&&dens>=1500){nearU={name:w.name,lat:w.lat,lon:w.lng,place:"lokasi waduk",self:true};nearUKm=0;nearUDens=dens;}
+  // 2) jika tidak, cari permukiman terdekat dgn kepadatan sel ≥1.500
+  if(!nearU){
+    const cand=settles.filter(s=>s.place==="city"||s.place==="town"||s.place==="suburb"||s.place==="village");
+    cand.forEach(s=>s._d=distTo(s));cand.sort((a,b)=>a._d-b._d);
+    for(const s of cand.slice(0,6)){
+      let dn=null;try{dn=await worldpopDensity(s.lat,s.lon);wpOk=true;}catch(e){}
+      if(dn!=null){s._dens=dn;if(dn>=1500){nearU=s;nearUKm=s._d;nearUDens=dn;break;}}
+    }
+    if(!nearU&&!wpOk){ // WorldPop tak terjangkau → fallback kota/town OSM (kepadatan tak terverifikasi)
+      const ct=cand.filter(s=>s.place==="city"||s.place==="town");
+      if(ct.length){nearU=ct[0];nearUKm=ct[0]._d;urbApprox=true;}
+    }
+  }
+  const inRing=settles.filter(s=>{try{return turf.booleanPointInPolygon(turf.point([s.lon,s.lat]),outer);}catch(e){return false;}});
+  if(nearU&&nearUKm>0){L.circleMarker([nearU.lat,nearU.lon],{radius:7,color:"#fff",weight:2,fillColor:"#ff8d8d",fillOpacity:1})
+    .bindPopup(`<b>${nearU.name}</b><br><span class="co">${nearUDens!=null?Math.round(nearUDens).toLocaleString("id-ID")+" jiwa/km²":(urbApprox?"kota OSM (kepadatan tak terverifikasi)":nearU.place)}</span>`).addTo(analysisLayer);
+    try{const sn=turf.nearestPointOnLine(line,turf.point([nearU.lon,nearU.lat]));
+      L.polyline([[sn.geometry.coordinates[1],sn.geometry.coordinates[0]],[nearU.lat,nearU.lon]],{color:"#ff8d8d",weight:2,dashArray:"3 6"}).addTo(analysisLayer);}catch(e){}}
+  inRing.forEach(s=>{if(s!==nearU)L.circleMarker([s.lat,s.lon],{radius:3,color:"#ffd66b",weight:1,fillColor:"#ffd66b",fillOpacity:.85}).addTo(analysisLayer);});
+  try{map.fitBounds(L.geoJSON(outer).getBounds(),{padding:[50,50]});}catch(e){}
+  return {nearU,nearUKm,nearUDens,wpOk,urbApprox,inRing:inRing.length,pop,dens,live,usedBuffer,radiusKm};
+}
+
+/* ---------- profil wilayah ---------- */
+async function reverseGeocode(lat,lng){
+  const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1&accept-language=id`,{headers:{"Accept":"application/json"}})).json();
+  const a=j.address||{};return{kab:a.county||a.city||a.regency||a.municipality||a.city_district||a.state_district||null,prov:a.state||a.region||null};
+}
+async function geocodeProfile(w){
+  let kab=null,prov=null,ok=true;try{({kab,prov}=await reverseGeocode(w.lat,w.lng));}catch(e){ok=false;}
+  const rk=kab?regionData[normRegion(kab)]:null,rp=prov?regionData[normRegion(prov)]:null;
+  // elektrifikasi: utamakan tabel resmi per provinsi (ELEC_DATA); fallback ke data wilayah
+  const ed=prov?ELEC_DATA[normRegion(prov)]:null;
+  let re,reSrc,elec=null;
+  if(ed){re=ed.rasio;reSrc="prov";elec=ed;}
+  else{re=(rk&&rk.re!=null)?rk.re:((rp&&rp.re!=null)?rp.re:null);reSrc=(rk&&rk.re!=null)?"kab":((rp&&rp.re!=null)?"prov":null);}
+  const idsd=(rk&&rk.idsd!=null)?rk.idsd:((rp&&rp.idsd!=null)?rp.idsd:null);
+  const idsdSrc=(rk&&rk.idsd!=null)?"kab":((rp&&rp.idsd!=null)?"prov":null);
+  return{kab,prov,ok,re,reSrc,idsd,idsdSrc,elec};
+}
+function idsdCat(v){if(v==null)return null;const x=v<=5?v/5*100:v;if(x>=75)return["Sangat tinggi","g"];if(x>=50)return["Tinggi","g"];if(x>=30)return["Sedang","y"];return["Rendah","r"];}
+
+/* ---------- orkestrasi: analisis kelayakan penuh ---------- */
+async function runFeasibility(){
+  if(!waduks.length){stat("d-status","err","Belum ada data waduk.");return;}
+  const w=waduks[cur];curW=w;const radiusKm=+$("d-radius").value;
+  const btn=$("d-run");btn.disabled=true;const o=btn.textContent;btn.textContent="Menganalisis…";
+  resetDossier();
+  try{
+    stat("d-status","warn","1/3 · Wilayah administratif & sosio-ekonomi…");
+    let prof={};try{prof=await geocodeProfile(w);}catch(e){prof={ok:false};}
+    $("d-loc").innerHTML=prof.ok?`Kab/Kota <b>${prof.kab||"?"}</b> · Provinsi <b>${prof.prov||"?"}</b>`:`<span class="muted">Reverse-geocode gagal — buka di browser biasa.</span>`;
+    if(prof.re!=null){$("d-re").textContent=(""+prof.re).replace(".",",");$("d-re-fill").style.width=Math.max(2,Math.min(100,prof.re))+"%";$("d-re-src").textContent="· "+(prof.reSrc==="kab"?"kab/kota":"provinsi")+(prof.elec?" (PLN)":"");}
+    else{$("d-re").textContent="—";$("d-re-src").textContent="· belum dimuat";}
+    if(prof.elec){const e=prof.elec,f=n=>n.toLocaleString("id-ID");
+      $("d-re-detail").innerHTML=`RT berlistrik PLN <b>${f(e.pln)}</b> · Non-PLN <b>${f(e.nonpln)}</b><br>Total RT <b>${f(e.total)}</b>`;}
+    else $("d-re-detail").textContent="";
+    if(prof.idsd!=null){$("d-idsd").textContent=(""+prof.idsd).replace(".",",");const x=prof.idsd<=5?prof.idsd/5*100:prof.idsd;
+      $("d-idsd-fill").style.width=Math.max(2,Math.min(100,x))+"%";const c=idsdCat(prof.idsd);$("d-idsd-cat").textContent=c?c[0]:"—";$("d-idsd-src").textContent="· "+(prof.idsdSrc==="kab"?"kab/kota":"provinsi");}
+    else{$("d-idsd").textContent="—";$("d-idsd-src").textContent="· belum dimuat";}
+
+    stat("d-status","warn","2/3 · Kepadatan & jarak area urban (OSM/WorldPop)…");
+    let area={};try{area=await areaAnalysis(w,radiusKm);}catch(e){area={};}
+    if(area.dens!=null){$("d-dens").textContent=Math.round(area.dens).toLocaleString("id-ID");}else{$("t-dens").classList.add("na");$("d-dens").textContent=area.pop!=null?"~":"n/a";}
+    $("d-pop").textContent=area.pop!=null?fmtPop(area.pop):"n/a";
+    if(area.nearU){const km=area.nearUKm;$("t-urban").classList.remove("na");
+      $("d-urban").textContent=km<=0?"0 m":((km<=50?Math.round(km*1000).toLocaleString("id-ID")+" m":Math.round(km).toLocaleString("id-ID")+" km")+(area.urbApprox?"*":""));
+      $("d-urban-k").textContent=km<=0?`Waduk di area urban (${Math.round(area.nearUDens).toLocaleString("id-ID")} jiwa/km²)`:(area.urbApprox?"Jarak area urban* (kota OSM)":(area.nearUDens!=null?`Jarak ke ≥1.500 jiwa/km² (${Math.round(area.nearUDens).toLocaleString("id-ID")})`:"Jarak area urban (≥1.500 jiwa/km²)"));}
+    else{$("t-urban").classList.add("na");$("d-urban").textContent=area.wpOk?"tak terdeteksi":"n/a";$("d-urban-k").textContent="Jarak area urban (≥1.500 jiwa/km²)";}
+
+    stat("d-status","warn","3/3 · Logistik pelabuhan (rute darat)…");
+    let best=null;try{best=await bestPort(w);}catch(e){}
+    setPortTile(best);
+
+    // chips kelayakan indikatif
+    const chips=[];
+    if(best){const km=best.dist/1000;const h=best.straight?null:best.dur/3600;
+      const good=best.straight?km<60:h<6, mid=best.straight?km<150:h<12;
+      chips.push(good?["Logistik baik","g"]:mid?["Logistik sedang","y"]:["Logistik jauh","r"]);}
+    else chips.push(["Logistik: NA","r"]);
+    if(prof.re!=null)chips.push(prof.re<97?["Kebutuhan listrik tinggi","g"]:prof.re<99.5?["Kebutuhan sedang","y"]:["Kebutuhan rendah","n"]);
+    if(prof.idsd!=null){const c=idsdCat(prof.idsd);if(c)chips.push(["Daya saing "+c[0].toLowerCase(),c[1]]);}
+    if(area.dens!=null){const cl=classifyDens(area.dens);chips.push([cl[0],cl[1]==="urban"||cl[1]==="cluster"?"y":"g"]);}
+    $("d-chips").innerHTML=chips.map(c=>`<span class="chip ${c[1]}"><i></i>${c[0]}</span>`).join("");
+
+    const notes=[];
+    notes.push(`Radius kepadatan ${radiusKm} km dari tepi waduk · <b>area urban = kepadatan ≥1.500 jiwa/km²</b> (WorldPop, sampel sel ~1 km²; * = perkiraan kota OSM bila WorldPop tak terjangkau) · logistik ${best&&best.straight?"= <b>jarak garis lurus</b> dari data pelabuhan eksisting (offline)":"= rute jalan ("+engineName()+")"}.`);
+    if(area.usedBuffer)notes.push("⚠ Perimeter waduk tak ada di OSM — dipakai lingkaran ±0,4 km.");
+    if(area.live===false)notes.push("WorldPop tak terjangkau — kepadatan/populasi tak tersedia.");
+    notes.push("Chip & klasifikasi indikatif (ambang ala GHSL-SMOD). Elektrifikasi: ESDM/Satu Data · IDSD: BRIN.");
+    $("d-note").innerHTML=notes.join("<br>");
+    stat("d-status","ok","Profil kelayakan selesai.");
+  }catch(err){stat("d-status","err","Gagal: "+err.message);}
+  finally{btn.disabled=false;btn.textContent=o;}
+}
+
+/* ---------- init ---------- */
+$("waduk-in").value=SAMPLE_WADUK;$("port-in").value=SAMPLE_PORT;$("region-in").value=SAMPLE_REGION;
+PORT_DATA.forEach(p=>portTierMap[normRegion(p.name)]=p.tier);
+initMap();applyData();applyRegion();
+$("apply").onclick=applyData;$("load-ports").onclick=loadPorts;$("nw-add").onclick=addWaduk;
+$("region-apply").onclick=applyRegion;$("go").onclick=compute;$("d-run").onclick=runFeasibility;
+$("w-search").addEventListener("input",e=>renderList(e.target.value));
+const bodyEl=document.querySelector(".body");
+function toggleRail(){bodyEl.classList.toggle("hide-rail");$("tg-rail").textContent=bodyEl.classList.contains("hide-rail")?"›":"‹";setTimeout(()=>map.invalidateSize(),80);}
+function toggleDossier(){bodyEl.classList.toggle("hide-dossier");$("tg-dossier").textContent=bodyEl.classList.contains("hide-dossier")?"‹":"›";setTimeout(()=>map.invalidateSize(),80);}
+$("tg-rail").onclick=toggleRail;$("tg-dossier").onclick=toggleDossier;
+document.querySelectorAll(".tab-nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab-nav button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");$(b.dataset.p).classList.add("active");
+});
+</script>
+</body>
+</html>
